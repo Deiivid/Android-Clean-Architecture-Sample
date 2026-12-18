@@ -5,7 +5,7 @@ Software Design Document. This is the source of truth for product behavior and a
 | Field | Value |
 |---|---|
 | Status | Implemented |
-| Version | 1.4 |
+| Version | 1.6 |
 | Platforms | Android API 30–36; iOS/iPadOS 15+ |
 | Backend | Rick and Morty REST API |
 | Owner | Repository maintainers |
@@ -59,11 +59,11 @@ Android Activity / iOS SwiftUI host
   → immutable UiState
 ```
 
-The dependency direction is inward. `core:domain` defines repository contracts; `core:data` implements them. Features know domain contracts and models, not Ktor or repository implementations. `shared` composes the features and data wiring. Android `app` and SwiftUI `iosApp` only host the shared root. All product UI and resources live in `commonMain`; only the Ktor OkHttp/Darwin engines and platform entry points use platform source sets.
+The dependency direction is inward. The app has three layers: `domain` defines models, repository contracts and use cases; `data` implements the contracts; `presentation` holds every screen, ViewModel and resource and knows domain contracts and models, not Ktor or repository implementations. `shared` is the composition root: it joins `data` and `presentation` with Koin. Android `app` and SwiftUI `iosApp` only host the shared root. All product UI lives in each module's common `src/` and resources in `presentation/composeResources/`; only the Ktor OkHttp/Darwin engines and platform entry points use platform source folders (`src@android`, `src@ios`).
 
 ## Configuration and security
 
-Resolution order is environment variable, Gradle property, ignored `secrets.properties`, then an empty credential. The public base URL additionally has a safe default. Gradle generates a private shared Kotlin configuration object consumed by both clients. GitHub repository variables hold non-sensitive configuration; GitHub Secrets hold API keys/tokens. See `docs/SECRETS.md`.
+Resolution order is environment variable, ignored `secrets.properties`, then an empty credential. The public base URL additionally has a safe default. The local `catalog-config` build plugin generates a private shared Kotlin configuration object consumed by both clients. GitHub repository variables hold non-sensitive configuration; GitHub Secrets hold API keys/tokens. See `docs/SECRETS.md`.
 
 This prevents accidental source-control exposure only. Long-lived private credentials must remain on a trusted backend.
 
@@ -75,13 +75,13 @@ This prevents accidental source-control exposure only. Long-lived private creden
 - `AC-004` — Loading page N appends its items once, updates totals and never requests beyond the last page.
 - `AC-005` — A page-N failure leaves previous items visible and exposes a retry path.
 - `AC-006` — Empty credential values produce no credential headers; configured values produce the four documented headers.
-- `AC-007` — No credential value is printed by Gradle tasks, CI or Ktor logging.
-- `AC-008` — Android compiles with compile/target SDK 36, min SDK 30 and Java 17; iOS compiles and links for arm64 devices and Apple Silicon simulators with deployment target 15.
+- `AC-007` — No credential value is printed by build commands, CI or Ktor logging.
+- `AC-008` — Android compiles with the toolchain's compile SDK 37, target SDK 36, min SDK 30 and Java 17; iOS compiles and links for arm64 devices and Apple Silicon simulators with deployment target 15.
 - `AC-009` — Tapping a character shows its portrait, status, species, gender, origin, last known location, episode count and identifier; back restores the catalog and bottom navigation.
 - `AC-010` — Connectivity, HTTP, serialization and unexpected failures map to typed domain errors; coroutine cancellation is never converted into a failure value.
 - `AC-011` — Bottom-navigation selection follows the active route and restores destination state after switching tabs or returning from detail.
 - `AC-012` — TalkBack can identify each catalog item as one coherent unit and receives loading/error state announcements.
-- `AC-013` — The quality gate runs Android and iOS unit tests, Android lint, Detekt, Kotlin formatting checks, coverage verification, Android debug assembly, shared iOS framework linking and an unsigned iOS simulator build.
+- `AC-013` — The quality gate runs Android and iOS unit tests, Detekt, ktlint, the Android debug build, the iOS app build and an unsigned iOS simulator build with Xcode.
 - `AC-014` — Character, location and episode lists have no manual load-more action; reaching the list threshold triggers one idempotent next-page request.
 - `AC-015` — Location detail shows name, type, dimension, resident count and identifier; episode detail shows name, code, air date, character count and identifier.
 - `AC-016` — Each of the 126 backend locations resolves to its own themed artwork, and the locations header marker floats vertically without moving the surrounding content.
@@ -89,23 +89,27 @@ This prevents accidental source-control exposure only. Long-lived private creden
 - `AC-018` — Character detail maps Alive, Dead and Unknown to distinct animated biometric treatments while keeping the portrait readable and the layout stationary.
 - `AC-019` — All 126 location detail backgrounds cover the viewport without empty bands; dedicated portrait artwork is selected ahead of its landscape catalog source.
 - `AC-020` — Location detail centers its screen label inside a large framed header and places the location name immediately below it without overlap.
-- `AC-021` — Android and iOS consume the same `RickAndMortyApp`, feature screens, navigation graph, ViewModels, domain/data implementation and Compose resources from `commonMain`.
-- `AC-022` — Android and iOS hosts contain no product screens, repository wiring or duplicated navigation; each delegates directly to the shared entry point.
+- `AC-021` — Android and iOS consume the same `RickAndMortyApp`, screens, navigation graph, ViewModels, domain/data implementation and Compose resources from the common source folders.
+- `AC-022` — Android and iOS hosts contain no product screens, repository wiring or duplicated navigation; each starts Koin through the shared `initKoin()` and delegates to the shared entry point.
+- `AC-023` — The build has exactly three layer modules, `domain`, `data` and `presentation`, plus the `shared` composition root and the `app` host; `presentation` and `data` depend only on `domain`.
+- `AC-024` — Koin provides every dependency by constructor; a test proves no constructor dependency is missing and every screen ViewModel can be created.
+- `AC-025` — Every JVM and Android compilation uses JDK 17 and emits Java 17 bytecode, whatever JDK runs the build. The JDK and Android SDK levels are declared once, in `templates/common.module-template.yaml`.
+- `AC-026` — The project builds with the Kotlin Toolchain through the committed `./kotlin` wrapper and contains no Gradle build files.
 
 ## Non-functional requirements
 
 - UI follows unidirectional data flow and lifecycle-aware state collection.
 - Domain/model remain platform-free and unit-testable on Android host and Kotlin/Native.
 - Dependency versions are centralized and stable.
-- CI runs Android unit tests, lint, static analysis, formatting, scoped coverage and debug assembly on Linux, plus iOS tests/framework/host compilation on macOS, with read-only repository permissions.
-- Static analysis, formatting and coverage thresholds are executable locally and in CI.
-- Kover measures an explicit application-logic scope: domain, data mappers/repositories/credential headers, feature UI-state models and ViewModels. Generated code, resources, themes and Compose rendering are outside that metric and use separate checks.
+- CI runs Android unit tests, static analysis, formatting and the debug build on Linux, plus iOS tests and the app build on macOS, with read-only repository permissions.
+- Static analysis and formatting are executable locally and in CI as `./kotlin check`.
+- The Kotlin Toolchain has no coverage, Android Lint or device-test support yet, so those gates are paused; accessibility and coverage rely on review and manual checks until they return.
 
 ## Definition of done
 
 1. Changed behavior has updated `FR-*`/`AC-*` entries.
 2. The TDD maps affected acceptance criteria to automated or explicit manual evidence.
 3. No forbidden module dependency or credential exposure is introduced.
-4. `./gradlew testAndroidHostTest lintDebug detekt ktlintCheck :koverVerify :app:assembleDebug --warning-mode all` passes.
-5. `./gradlew iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64 :shared:linkDebugFrameworkIosArm64 --warning-mode all` passes on macOS.
+4. `./kotlin build`, `./kotlin test` and `./kotlin check --skip tests` pass.
+5. `./kotlin test -p iosSimulatorArm64` passes on macOS.
 6. The unsigned `iosApp` arm64 simulator build passes with `xcodebuild`.

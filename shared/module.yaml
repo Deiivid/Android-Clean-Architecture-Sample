@@ -1,0 +1,32 @@
+description: "Composition root shared by Android and iOS; wires the layers with Koin."
+
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64]
+
+apply:
+  - //templates/kmp-library.module-template.yaml
+
+dependencies:
+  - //data
+  - //domain
+  - //presentation
+  - $libs.koin.core
+  - $compose.runtime
+
+dependencies@ios:
+  - $compose.ui
+
+test-dependencies@android:
+  - $libs.koin.test
+  - $libs.ktor.client.core
+  - $libs.coroutines.test
+  - $libs.jetbrains.lifecycle.viewmodel
+
+settings:
+  android:
+    namespace: es.davidnavarro.androidcleanarchitecture.shared
+  compose: enabled
+
+plugins:
+  catalog-config: enabled

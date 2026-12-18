@@ -1,0 +1,15 @@
+# Kotlin Toolchain project: one entry per module, by directory.
+modules:
+  - app
+  - build-plugins/catalog-config
+  - build-plugins/quality
+  - data
+  - domain
+  - iosApp
+  - presentation
+  - shared
+
+# Local build plugins. Each module enables the ones it needs.
+plugins:
+  - ./build-plugins/catalog-config
+  - ./build-plugins/quality

@@ -1,0 +1,15 @@
+description: "Pure Kotlin business layer: models, repository contracts and use cases."
+
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64]
+
+apply:
+  - //templates/kmp-library.module-template.yaml
+
+test-dependencies:
+  - $libs.coroutines.test
+
+settings:
+  android:
+    namespace: es.davidnavarro.androidcleanarchitecture.domain

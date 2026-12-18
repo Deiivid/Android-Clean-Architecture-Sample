@@ -4,20 +4,18 @@ config:
 naming:
   FunctionNaming:
     excludes:
-      - '**/src/commonTest/**'
-      - '**/src/androidDeviceTest/**'
+      - '**/test/**'
+      - '**/test@*/**'
     ignoreAnnotated:
       - Composable
 
 style:
   MagicNumber:
     excludes:
-      - '**/ui/theme/**'
+      - '**/presentation/theme/**'
       - '**/*Screen.kt'
-      - '**/src/test/**'
-      - '**/src/androidTest/**'
-      - '**/src/commonTest/**'
-      - '**/src/androidDeviceTest/**'
+      - '**/test/**'
+      - '**/test@*/**'
   UnusedPrivateMember:
     ignoreAnnotated:
       - Preview
