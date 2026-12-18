@@ -1,6 +1,6 @@
 # TDD — Rick and Morty catalog
 
-Test Design Document for [SDD version 1.4](../specs/SDD-rick-and-morty-catalog.md). Development follows the test-first loop: reproduce or specify a failing behavior, implement the smallest change, then refactor while the suite remains green.
+Test Design Document for [SDD version 1.5](../specs/SDD-rick-and-morty-catalog.md). Development follows the test-first loop: reproduce or specify a failing behavior, implement the smallest change, then refactor while the suite remains green.
 
 ## Test strategy
 
@@ -16,27 +16,30 @@ No test may assert, snapshot or print a real credential value.
 | Criterion | Evidence | Module | Current status |
 |---|---|---|---|
 | `AC-001` | Navigate all destinations; verify resource content | `app` + features | Feature states automated; API 30 real-backend smoke passed |
-| `AC-002` | Loading resolves to content, empty or typed error | `feature:*` | Automated for all three ViewModels |
-| `AC-003` | Failure followed by `retry()` requests page 1 again | `feature:*` | Automated for all three ViewModels |
-| `AC-004` | Append next page and reject duplicate/end-of-list loads | `feature:*` | Automated for all three ViewModels |
-| `AC-005` | Load-more failure preserves content and marks retry state | `feature:*` | Automated for all three ViewModels |
-| `AC-006` | Present and blank credential header cases | `core:data` | Automated |
-| `AC-007` | Header redaction review; Gradle tasks report names/sources only | `core:data` + build | Automated plus review |
+| `AC-002` | Loading resolves to content, empty or typed error | `presentation` | Automated for all three ViewModels |
+| `AC-003` | Failure followed by `retry()` requests page 1 again | `presentation` | Automated for all three ViewModels |
+| `AC-004` | Append next page and reject duplicate/end-of-list loads | `presentation` | Automated for all three ViewModels |
+| `AC-005` | Load-more failure preserves content and marks retry state | `presentation` | Automated for all three ViewModels |
+| `AC-006` | Present and blank credential header cases | `data` | Automated |
+| `AC-007` | Header redaction review; Gradle tasks report names/sources only | `data` + build | Automated plus review |
 | `AC-008` | Android assembly plus iOS framework and host build | whole project | Automated local/CI gates |
-| `AC-009` | Tap a character, verify its fields and back navigation | `feature:characters` + `app` | Card action automated; API 30 detail/back smoke passed |
-| `AC-010` | Data-boundary error mapping and cancellation propagation tests | `core:data` + `core:domain` | Automated |
+| `AC-009` | Tap a character, verify its fields and back navigation | `presentation` + `app` | Card action automated; API 30 detail/back smoke passed |
+| `AC-010` | Data-boundary error mapping and cancellation propagation tests | `data` + `domain` | Automated |
 | `AC-011` | Switch destinations and verify selected route/state restoration | `app` | Selection and model saver round trips automated; API 30 route restoration smoke passed |
-| `AC-012` | Assert grouped item semantics and announced state descriptions | `feature:*` | Grouping/loading automated; API 30 error/retry smoke passed |
+| `AC-012` | Assert grouped item semantics and announced state descriptions | `presentation` | Grouping/loading automated; API 30 error/retry smoke passed |
 | `AC-013` | Android/iOS tests, Detekt, formatting, coverage and both host builds | whole project | CI gate |
-| `AC-014` | Scroll near the end and verify automatic, idempotent pagination | `feature:*` | ViewModel automation; API 30 pagination smoke passed |
-| `AC-015` | Open location and episode details, verify fields and back restoration | `feature:*` + `app` | Card actions automated; API 30 detail/back smoke passed |
-| `AC-016` | Verify artwork IDs 1–126 are unique resources and observe the header marker at two animation frames | `feature:locations` | Resolver automation plus API 30 visual smoke |
-| `AC-017` | Scroll each catalog, reselect its active bottom-navigation item and verify the first item is restored | `app` + `feature:*` | API 30 interaction smoke |
-| `AC-018` | Open Alive, Dead and Unknown character details; capture two frames and verify distinct status effects without portrait occlusion or layout movement | `feature:characters` | Status mapping automated plus API 30 visual smoke |
-| `AC-019` | Verify all detail backgrounds cover the viewport and portrait overrides resolve ahead of list artwork | `feature:locations` | Resolver automation plus API 30 visual smoke |
-| `AC-020` | Open a location detail and verify the centered framed header, title placement and lack of overlap | `feature:locations` | API 30 visual smoke |
-| `AC-021` | Compile shared UI and tests for Android host and iOS simulator; link the iOS framework | `shared` + all KMP modules | Automated |
+| `AC-014` | Scroll near the end and verify automatic, idempotent pagination | `presentation` | ViewModel automation; API 30 pagination smoke passed |
+| `AC-015` | Open location and episode details, verify fields and back restoration | `presentation` + `app` | Card actions automated; API 30 detail/back smoke passed |
+| `AC-016` | Verify artwork IDs 1–126 are unique resources and observe the header marker at two animation frames | `presentation` | Resolver automation plus API 30 visual smoke |
+| `AC-017` | Scroll each catalog, reselect its active bottom-navigation item and verify the first item is restored | `app` + `presentation` | API 30 interaction smoke |
+| `AC-018` | Open Alive, Dead and Unknown character details; capture two frames and verify distinct status effects without portrait occlusion or layout movement | `presentation` | Status mapping automated plus API 30 visual smoke |
+| `AC-019` | Verify all detail backgrounds cover the viewport and portrait overrides resolve ahead of list artwork | `presentation` | Resolver automation plus API 30 visual smoke |
+| `AC-020` | Open a location detail and verify the centered framed header, title placement and lack of overlap | `presentation` | API 30 visual smoke |
+| `AC-021` | Compile shared UI and tests for Android host and iOS simulator; link the iOS framework | all KMP modules | Automated |
 | `AC-022` | Inspect both hosts and build Android APK/iOS app without duplicated product behavior | `app` + `iosApp` | Automated build plus architecture review |
+| `AC-023` | `settings.gradle` lists only the layer modules, root and host; module build files declare only inward dependencies | whole project | Build plus architecture review |
+| `AC-024` | `KoinGraphTest`: `verify()` over the app modules and real creation of every screen ViewModel | `shared` | Automated |
+| `AC-025` | Run Gradle with JDK 21 and check `jdkHome` 17 in the compile logs and Java 17 class files | whole project | Manual check on the refactor; enforced by the root toolchain |
 
 ## Required test cases for new resource behavior
 
@@ -71,10 +74,7 @@ With a connected device or emulator:
 
 ```bash
 ./gradlew :app:connectedDebugAndroidTest \
-  :shared:connectedAndroidDeviceTest \
-  :feature:characters:connectedAndroidDeviceTest \
-  :feature:locations:connectedAndroidDeviceTest \
-  :feature:episodes:connectedAndroidDeviceTest
+  :presentation:connectedAndroidDeviceTest
 ```
 
 These tests verify bottom-navigation selection and its large-text/compact-width adaptations, actionable grouped catalog semantics and polite loading announcements. They do not replace the real-backend and interruption scenarios below.

@@ -5,6 +5,7 @@ naming:
   FunctionNaming:
     excludes:
       - '**/src/commonTest/**'
+      - '**/src/androidHostTest/**'
       - '**/src/androidDeviceTest/**'
     ignoreAnnotated:
       - Composable
@@ -12,11 +13,12 @@ naming:
 style:
   MagicNumber:
     excludes:
-      - '**/ui/theme/**'
+      - '**/presentation/theme/**'
       - '**/*Screen.kt'
       - '**/src/test/**'
       - '**/src/androidTest/**'
       - '**/src/commonTest/**'
+      - '**/src/androidHostTest/**'
       - '**/src/androidDeviceTest/**'
   UnusedPrivateMember:
     ignoreAnnotated:

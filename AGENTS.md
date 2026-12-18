@@ -17,14 +17,16 @@ Do not scan generated `build/` folders or load every document by default.
 
 ```text
 app ──> shared <── iosApp
-          ├──> feature:* ──> core:domain ──> core:model
-          └──> core:data ──> core:domain ──> core:model
+          ├──> presentation ──> domain
+          └──> data ─────────> domain
 ```
 
-- `app` and `iosApp` are thin platform hosts; `shared` is the composition root.
-- `core:model` and `core:domain` are framework-free Kotlin.
-- `core:data` implements domain contracts; domain never imports data.
-- A feature depends on domain/model, never on data or another feature.
+- Three layers: `domain`, `data` and `presentation`. `shared` is the composition root (Koin) and `app` and `iosApp` are thin hosts.
+- `domain` is framework-free Kotlin: models, repository contracts and use cases. It depends on nothing.
+- `data` implements domain contracts; domain never imports data.
+- `presentation` depends only on domain, never on data.
+- Dependencies are injected with Koin by constructor. Only `shared` knows both `data` and `presentation`.
+- Every Kotlin compilation uses JDK 17 through one `jvmToolchain(17)` in the root `build.gradle`. Do not set `jvmTarget` or `compileOptions` per module.
 
 ## Global rules
 

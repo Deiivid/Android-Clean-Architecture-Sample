@@ -5,7 +5,7 @@ Software Design Document. This is the source of truth for product behavior and a
 | Field | Value |
 |---|---|
 | Status | Implemented |
-| Version | 1.4 |
+| Version | 1.5 |
 | Platforms | Android API 30–36; iOS/iPadOS 15+ |
 | Backend | Rick and Morty REST API |
 | Owner | Repository maintainers |
@@ -59,7 +59,7 @@ Android Activity / iOS SwiftUI host
   → immutable UiState
 ```
 
-The dependency direction is inward. `core:domain` defines repository contracts; `core:data` implements them. Features know domain contracts and models, not Ktor or repository implementations. `shared` composes the features and data wiring. Android `app` and SwiftUI `iosApp` only host the shared root. All product UI and resources live in `commonMain`; only the Ktor OkHttp/Darwin engines and platform entry points use platform source sets.
+The dependency direction is inward. The app has three layers: `domain` defines models, repository contracts and use cases; `data` implements the contracts; `presentation` holds every screen, ViewModel and resource and knows domain contracts and models, not Ktor or repository implementations. `shared` is the composition root: it joins `data` and `presentation` with Koin. Android `app` and SwiftUI `iosApp` only host the shared root. All product UI and resources live in `commonMain`; only the Ktor OkHttp/Darwin engines and platform entry points use platform source sets.
 
 ## Configuration and security
 
@@ -89,8 +89,11 @@ This prevents accidental source-control exposure only. Long-lived private creden
 - `AC-018` — Character detail maps Alive, Dead and Unknown to distinct animated biometric treatments while keeping the portrait readable and the layout stationary.
 - `AC-019` — All 126 location detail backgrounds cover the viewport without empty bands; dedicated portrait artwork is selected ahead of its landscape catalog source.
 - `AC-020` — Location detail centers its screen label inside a large framed header and places the location name immediately below it without overlap.
-- `AC-021` — Android and iOS consume the same `RickAndMortyApp`, feature screens, navigation graph, ViewModels, domain/data implementation and Compose resources from `commonMain`.
-- `AC-022` — Android and iOS hosts contain no product screens, repository wiring or duplicated navigation; each delegates directly to the shared entry point.
+- `AC-021` — Android and iOS consume the same `RickAndMortyApp`, screens, navigation graph, ViewModels, domain/data implementation and Compose resources from `commonMain`.
+- `AC-022` — Android and iOS hosts contain no product screens, repository wiring or duplicated navigation; each starts Koin through the shared `initKoin()` and delegates to the shared entry point.
+- `AC-023` — The Gradle build has exactly three layer modules, `domain`, `data` and `presentation`, plus the `shared` composition root and the `app` host; `presentation` and `data` depend only on `domain`.
+- `AC-024` — Koin provides every dependency by constructor; a test proves no constructor dependency is missing and every screen ViewModel can be created.
+- `AC-025` — Every Kotlin compilation uses JDK 17 from a single `jvmToolchain(17)`, whatever JDK runs Gradle, and emits Java 17 bytecode.
 
 ## Non-functional requirements
 

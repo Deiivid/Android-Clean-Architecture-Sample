@@ -79,20 +79,16 @@ The dependency rule points inward. Domain code does not know Ktor, Compose, Andr
 
 ```mermaid
 flowchart LR
-    ANDROID[":app<br/>Android host"] --> SHARED[":shared<br/>composition root + routes"]
+    ANDROID[":app<br/>Android host"] --> SHARED[":shared<br/>composition root (Koin)"]
     IOS["iosApp<br/>SwiftUI host"] --> SHARED
-    SHARED --> FEATURES[":feature:*<br/>shared Compose + ViewModels"]
-    SHARED --> DATA[":core:data<br/>repositories + Ktor"]
-    SHARED --> DOMAIN[":core:domain<br/>contracts + use cases"]
-    FEATURES --> DOMAIN
-    FEATURES --> MODEL[":core:model<br/>entities"]
+    SHARED --> PRESENTATION[":presentation<br/>Compose UI + ViewModels"]
+    SHARED --> DATA[":data<br/>repositories + Ktor"]
+    PRESENTATION --> DOMAIN[":domain<br/>models + contracts + use cases"]
     DATA --> DOMAIN
-    DATA --> MODEL
-    DOMAIN --> MODEL
     DATA -. "HTTP" .-> API["Rick and Morty API"]
 ```
 
-In plain terms: `core:domain` defines what data the application needs through repository interfaces; `core:data` implements those interfaces; and `shared` connects both sides and owns the product UI. The Android and iOS hosts only start that shared application. The domain never depends on data.
+In plain terms: `domain` defines what data the application needs through repository interfaces; `data` implements those interfaces; `presentation` shows it; and `shared` connects both sides with Koin. The Android and iOS hosts only start that shared application. The domain never depends on data.
 
 The presentation layer follows unidirectional data flow:
 
@@ -109,15 +105,10 @@ Every feature handles initial loading, content, empty results, initial errors, i
 |---|---|---|
 | `:app` | Thin Android host, manifest and packaging | Shared |
 | `iosApp` | Thin SwiftUI/Xcode host | Shared framework |
-| `:shared` | Composition root, route graph, bottom navigation, theme and build configuration | Features, data, domain |
-| `:feature:characters` | Character list/detail UI, state, pagination and accessibility semantics | Domain, model |
-| `:feature:locations` | Location list/detail UI, state, pagination and accessibility semantics | Domain, model |
-| `:feature:episodes` | Episode list/detail UI, state, pagination and accessibility semantics | Domain, model |
-| `:core:domain` | Repository contracts and use cases | Model only |
-| `:core:model` | Framework-free business entities | None |
-| `:core:data` | Ktor service, DTOs, mappers, repositories and platform HTTP engines | Domain, model |
-| `:core:designsystem` | Shared dimensions and design tokens | Compose UI |
-| `:core:testing` | Shared coroutine and ViewModel test utilities | Test libraries only |
+| `:shared` | Composition root: Koin modules, `initKoin()`, the host entry point and build configuration | Presentation, data, domain |
+| `:presentation` | Characters, locations and episodes UI, ViewModels, UI state, navigation, theme, design tokens and resources | Domain |
+| `:domain` | Framework-free models, repository contracts and use cases | None |
+| `:data` | Ktor service, DTOs, mappers, repositories and platform HTTP engines | Domain |
 
 ### Backend coverage
 
@@ -133,10 +124,10 @@ Failures cross the data boundary as `CatalogResult<Page<T>, CatalogError>`. Conn
 
 | Area | Selection |
 |---|---|
-| Language and runtime | Kotlin 2.3.21, Java 17, Swift 5 |
+| Language and runtime | Kotlin 2.3.21, Java 17 through `jvmToolchain(17)`, Swift 5 |
 | UI and navigation | Compose Multiplatform 1.10.3, Material 3, Navigation Compose 2.9.2 |
 | State and concurrency | ViewModel, StateFlow, Coroutines 1.11.0 |
-| Composition | Explicit `CatalogAppComponent` at the shared root |
+| Composition | Koin 4.2.2 at the shared root, checked by `KoinGraphTest` |
 | Network | Ktor 3.4.3, kotlinx.serialization, OkHttp/Darwin engines |
 | Images | Coil 3.4.0 |
 | Testing | Kotlin Test, Turbine, Coroutines Test, Ktor MockEngine, Compose UI Test |
@@ -222,10 +213,7 @@ Instrumented tests require a connected device or emulator and remain separate fr
 
 ```bash
 ./gradlew :app:connectedDebugAndroidTest \
-  :shared:connectedAndroidDeviceTest \
-  :feature:characters:connectedAndroidDeviceTest \
-  :feature:locations:connectedAndroidDeviceTest \
-  :feature:episodes:connectedAndroidDeviceTest
+  :presentation:connectedAndroidDeviceTest
 ```
 
 Kover enforces a 60% minimum over an explicit application-logic scope: domain, data mappers/repositories/credential headers, feature UI-state models and ViewModels. Generated code, resources, themes and Compose screen rendering are excluded; UI behavior is verified separately. GitHub Actions runs the Android gate on Linux, the iOS gate on macOS and `secretsStatus` on every push and pull request.

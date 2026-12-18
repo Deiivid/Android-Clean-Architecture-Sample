@@ -12,6 +12,14 @@ plugins {
 apply from: rootProject.file('gradle/environment.gradle')
 
 subprojects {
+    // JDK 17 for every Kotlin and Java compilation, whatever JDK runs Gradle. The bytecode target follows it.
+    pluginManager.withPlugin('org.jetbrains.kotlin.multiplatform') {
+        kotlin.jvmToolchain(17)
+    }
+    pluginManager.withPlugin('com.android.application') {
+        kotlin.jvmToolchain(17)
+    }
+
     apply plugin: 'org.jlleitschuh.gradle.ktlint'
     apply plugin: 'org.jetbrains.kotlinx.kover'
 
@@ -78,11 +86,9 @@ tasks.register('detekt', JavaExec) {
 
 dependencies {
     kover project(':shared')
-    kover project(':core:domain')
-    kover project(':core:data')
-    kover project(':feature:characters')
-    kover project(':feature:episodes')
-    kover project(':feature:locations')
+    kover project(':domain')
+    kover project(':data')
+    kover project(':presentation')
 }
 
 kover {
@@ -90,16 +96,16 @@ kover {
         filters {
             includes {
                 classes(
-                        'es.davidnavarro.androidcleanarchitecture.core.domain.*',
-                        'es.davidnavarro.androidcleanarchitecture.core.data.mapper.*',
-                        'es.davidnavarro.androidcleanarchitecture.core.data.repository.*',
-                        'es.davidnavarro.androidcleanarchitecture.core.data.network.CredentialHeaders*',
-                        'es.davidnavarro.androidcleanarchitecture.feature.characters.CharactersUiState*',
-                        'es.davidnavarro.androidcleanarchitecture.feature.characters.CharactersViewModel',
-                        'es.davidnavarro.androidcleanarchitecture.feature.episodes.EpisodesUiState*',
-                        'es.davidnavarro.androidcleanarchitecture.feature.episodes.EpisodesViewModel',
-                        'es.davidnavarro.androidcleanarchitecture.feature.locations.LocationsUiState*',
-                        'es.davidnavarro.androidcleanarchitecture.feature.locations.LocationsViewModel',
+                        'es.davidnavarro.androidcleanarchitecture.domain.*',
+                        'es.davidnavarro.androidcleanarchitecture.data.mapper.*',
+                        'es.davidnavarro.androidcleanarchitecture.data.repository.*',
+                        'es.davidnavarro.androidcleanarchitecture.data.network.CredentialHeaders*',
+                        'es.davidnavarro.androidcleanarchitecture.presentation.characters.CharactersUiState*',
+                        'es.davidnavarro.androidcleanarchitecture.presentation.characters.CharactersViewModel',
+                        'es.davidnavarro.androidcleanarchitecture.presentation.episodes.EpisodesUiState*',
+                        'es.davidnavarro.androidcleanarchitecture.presentation.episodes.EpisodesViewModel',
+                        'es.davidnavarro.androidcleanarchitecture.presentation.locations.LocationsUiState*',
+                        'es.davidnavarro.androidcleanarchitecture.presentation.locations.LocationsViewModel',
                 )
             }
             excludes {
