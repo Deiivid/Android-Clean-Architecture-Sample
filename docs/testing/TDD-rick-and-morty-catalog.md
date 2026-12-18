@@ -1,12 +1,12 @@
 # TDD — Rick and Morty catalog
 
-Test Design Document for [SDD version 1.5](../specs/SDD-rick-and-morty-catalog.md). Development follows the test-first loop: reproduce or specify a failing behavior, implement the smallest change, then refactor while the suite remains green.
+Test Design Document for [SDD version 1.6](../specs/SDD-rick-and-morty-catalog.md). Development follows the test-first loop: reproduce or specify a failing behavior, implement the smallest change, then refactor while the suite remains green.
 
 ## Test strategy
 
-1. `commonTest` protects domain delegation, mapping, repositories and presentation state on Android host and iOS simulator.
+1. The common `test/` folders protect domain delegation, mapping, repositories and presentation state on Android and the iOS simulator.
 2. Ktor `MockEngine` tests protect request-independent failure mapping and malformed/truncated payload handling.
-3. Android Compose instrumentation covers semantics/navigation that lower layers cannot prove.
+3. Semantics and navigation that lower layers cannot prove are checked manually on a device: the Kotlin Toolchain cannot run Compose instrumentation yet.
 4. Android and iOS host builds validate platform integration; focused device/simulator smoke tests validate the real backend.
 
 No test may assert, snapshot or print a real credential value.
@@ -21,13 +21,13 @@ No test may assert, snapshot or print a real credential value.
 | `AC-004` | Append next page and reject duplicate/end-of-list loads | `presentation` | Automated for all three ViewModels |
 | `AC-005` | Load-more failure preserves content and marks retry state | `presentation` | Automated for all three ViewModels |
 | `AC-006` | Present and blank credential header cases | `data` | Automated |
-| `AC-007` | Header redaction review; Gradle tasks report names/sources only | `data` + build | Automated plus review |
+| `AC-007` | Header redaction review; `catalog-config` commands report names/sources only | `data` + build | Automated plus review |
 | `AC-008` | Android assembly plus iOS framework and host build | whole project | Automated local/CI gates |
 | `AC-009` | Tap a character, verify its fields and back navigation | `presentation` + `app` | Card action automated; API 30 detail/back smoke passed |
 | `AC-010` | Data-boundary error mapping and cancellation propagation tests | `data` + `domain` | Automated |
 | `AC-011` | Switch destinations and verify selected route/state restoration | `app` | Selection and model saver round trips automated; API 30 route restoration smoke passed |
-| `AC-012` | Assert grouped item semantics and announced state descriptions | `presentation` | Grouping/loading automated; API 30 error/retry smoke passed |
-| `AC-013` | Android/iOS tests, Detekt, formatting, coverage and both host builds | whole project | CI gate |
+| `AC-012` | Assert grouped item semantics and announced state descriptions | `presentation` | Manual since the Kotlin Toolchain migration; previously automated on device |
+| `AC-013` | Android/iOS tests, Detekt, ktlint and both host builds | whole project | CI gate |
 | `AC-014` | Scroll near the end and verify automatic, idempotent pagination | `presentation` | ViewModel automation; API 30 pagination smoke passed |
 | `AC-015` | Open location and episode details, verify fields and back restoration | `presentation` + `app` | Card actions automated; API 30 detail/back smoke passed |
 | `AC-016` | Verify artwork IDs 1–126 are unique resources and observe the header marker at two animation frames | `presentation` | Resolver automation plus API 30 visual smoke |
@@ -37,9 +37,10 @@ No test may assert, snapshot or print a real credential value.
 | `AC-020` | Open a location detail and verify the centered framed header, title placement and lack of overlap | `presentation` | API 30 visual smoke |
 | `AC-021` | Compile shared UI and tests for Android host and iOS simulator; link the iOS framework | all KMP modules | Automated |
 | `AC-022` | Inspect both hosts and build Android APK/iOS app without duplicated product behavior | `app` + `iosApp` | Automated build plus architecture review |
-| `AC-023` | `settings.gradle` lists only the layer modules, root and host; module build files declare only inward dependencies | whole project | Build plus architecture review |
+| `AC-023` | `project.yaml` lists only the layer modules, root, hosts and build plugins; module build files declare only inward dependencies | whole project | Build plus architecture review |
 | `AC-024` | `KoinGraphTest`: `verify()` over the app modules and real creation of every screen ViewModel | `shared` | Automated |
-| `AC-025` | Launch Gradle with JDK 21; `./gradlew --version` shows the daemon on Java 17, compile logs show `jdkHome` 17 and class files target Java 17 | whole project + `build-logic` | Manual check on the refactor; enforced by the convention plugins |
+| `AC-025` | `./kotlin show settings -m <module>` shows `jvm.jdk.version` and `jvm.release` 17 from the common template | whole project + `templates` | Enforced by the template |
+| `AC-026` | `./kotlin build` passes and no `*.gradle*`, `gradlew` or `gradle/` file remains | whole project | Build plus review |
 
 ## Required test cases for new resource behavior
 
@@ -54,30 +55,20 @@ No test may assert, snapshot or print a real credential value.
 ## CI gate
 
 ```bash
-./gradlew testAndroidHostTest lintDebug detekt ktlintCheck :koverVerify \
-  :app:assembleDebug --warning-mode all
-./gradlew iosSimulatorArm64Test \
-  :shared:linkDebugFrameworkIosSimulatorArm64 \
-  :shared:linkDebugFrameworkIosArm64 --warning-mode all
-xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp \
+./kotlin build
+./kotlin test
+./kotlin test -p iosSimulatorArm64
+./kotlin check --skip tests
+xcodebuild -project iosApp/module.xcodeproj -scheme app \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
   CODE_SIGNING_ALLOWED=NO build
 ```
 
-CI must also run `secretsStatus` to prove configuration wiring without requiring credentials on pull requests from forks. The Android gate runs on Linux and the iOS gate runs on macOS.
+CI must also run `./kotlin do secretsStatus` to prove configuration wiring without requiring credentials on pull requests from forks. The Android gate runs on Linux and the iOS gate runs on macOS.
 
-Kover verifies at least 60% line coverage over the configured application-logic scope: domain, data mappers/repositories/credential headers, feature UI-state models and ViewModels. Generated code, resources, themes and Compose screen rendering are excluded deliberately; instrumented UI tests provide separate evidence.
+## Paused gates
 
-## Instrumented Compose gate
-
-With a connected device or emulator:
-
-```bash
-./gradlew :app:connectedDebugAndroidTest \
-  :presentation:connectedAndroidDeviceTest
-```
-
-These tests verify bottom-navigation selection and its large-text/compact-width adaptations, actionable grouped catalog semantics and polite loading announcements. They do not replace the real-backend and interruption scenarios below.
+The move to the Kotlin Toolchain (Alpha) removed three gates that it cannot run yet: the Kover 60 % coverage threshold, Android Lint and the Compose instrumentation suite (bottom-navigation selection, large-text and compact-width adaptations, grouped catalog semantics and loading announcements). Until they return, check those behaviors manually on a device before a release.
 
 ## Emulator smoke checklist
 
@@ -127,3 +118,12 @@ For each release or architectural change record the command/device, result, fail
 - PASS: all shared and feature connected-device suites completed on a physical SM-A536B running Android 16/API 36, including navigation, large-text and grouped-semantics checks (`AC-011`–`AC-013`, `AC-021`).
 - PASS: the Android host launched against the public backend, rendered 20 of 826 characters with remote portraits and remained free of fatal process errors (`AC-001`, `AC-008`, `AC-022`).
 - PASS: the unsigned host launched on an iPhone 17 Pro/iOS 26 simulator, rendered the same shared catalog, localized resources and remote portraits, and remained alive after loading (`AC-001`, `AC-008`, `AC-021`, `AC-022`).
+
+### 2026-12-18 — Kotlin Toolchain 0.15.0 migration, macOS
+
+- PASS: `./kotlin build` compiled every module for Android, `iosArm64` and `iosSimulatorArm64`, assembled the Android debug app and built the iOS app (`AC-008`, `AC-021`, `AC-026`).
+- PASS: `./kotlin test` ran 55 tests on Android and `./kotlin test -p iosSimulatorArm64` ran 53 on the iOS simulator, 108 in total, the same as the Gradle build (`AC-002`–`AC-010`, `AC-024`).
+- PASS: `./kotlin check --skip tests` ran Detekt and ktlint on every module; a deliberate magic number made Detekt fail as expected (`AC-013`).
+- PASS: the unsigned `iosApp` simulator build of `module.xcodeproj` succeeded with `xcodebuild` (`AC-022`).
+- PASS: `GeneratedCatalogConfiguration` followed a test environment variable and dropped it on the next build; `secretsStatus` printed sources only (`AC-006`, `AC-007`).
+- Not run: the apps were not launched on a device or simulator after the migration.

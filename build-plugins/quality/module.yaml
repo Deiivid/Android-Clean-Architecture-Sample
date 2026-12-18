@@ -1,0 +1,9 @@
+description: "Runs Detekt and ktlint as checks and adds the ktlintFormat command."
+
+product: jvm/amper-plugin
+
+settings:
+  jvm:
+    jdk:
+      version: 17
+    release: 17

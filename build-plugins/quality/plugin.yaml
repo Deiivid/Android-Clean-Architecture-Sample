@@ -1,0 +1,29 @@
+tasks:
+  detekt:
+    action: !es.davidnavarro.androidcleanarchitecture.build.detekt
+      moduleDir: ${module.rootDir}
+      config: ${project.rootDir}/config/detekt/detekt.yml
+      reportDir: ${taskOutputDir}
+      toolClasspath:
+        - io.gitlab.arturbosch.detekt:detekt-cli:1.23.8
+
+  ktlint:
+    action: !es.davidnavarro.androidcleanarchitecture.build.ktlint
+      moduleDir: ${module.rootDir}
+      editorConfig: ${project.rootDir}/.editorconfig
+      toolClasspath:
+        - com.pinterest.ktlint:ktlint-cli:1.5.0
+
+  ktlintFormat:
+    action: !es.davidnavarro.androidcleanarchitecture.build.ktlintFormat
+      moduleDir: ${module.rootDir}
+      editorConfig: ${project.rootDir}/.editorconfig
+      toolClasspath:
+        - com.pinterest.ktlint:ktlint-cli:1.5.0
+
+checks:
+  - detekt
+  - ktlint
+
+commands:
+  - ktlintFormat

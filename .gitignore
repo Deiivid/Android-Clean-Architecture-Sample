@@ -1,21 +1,15 @@
-*.iml
-.gradle
+# Build outputs and local caches
+build/
 .kotlin/
-/local.properties
-/secrets.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+*.iml
 /.idea/
 .DS_Store
+
+# Local configuration: never commit
+/local.properties
+/secrets.properties
+
+# Xcode
 *.xcuserstate
 xcuserdata/
 DerivedData/
-build/
-/captures
-.externalNativeBuild
-.cxx
-local.properties

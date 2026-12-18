@@ -1,0 +1,3 @@
+# Multiplatform layer shared by Android and iOS.
+apply:
+  - //templates/common.module-template.yaml
