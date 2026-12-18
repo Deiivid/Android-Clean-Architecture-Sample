@@ -1,6 +1,8 @@
 # Build outputs and local caches
 build/
 .kotlin/
+# Created when an IDE tries to import the project as a Gradle build
+.gradle/
 *.iml
 /.idea/
 .DS_Store
