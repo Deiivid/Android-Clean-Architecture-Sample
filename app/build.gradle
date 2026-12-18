@@ -1,22 +1,12 @@
 plugins {
-    alias(libs.plugins.android.application)
+    alias(libs.plugins.sample.android.application)
     alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = 'es.davidnavarro.androidcleanarchitecture'
-    compileSdk {
-        version = release(36)
-    }
-
     defaultConfig {
         applicationId = "es.davidnavarro.androidcleanarchitecture"
-        minSdk {
-            version = release(30)
-        }
-        targetSdk {
-            version = release(36)
-        }
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

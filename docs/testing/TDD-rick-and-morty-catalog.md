@@ -39,7 +39,7 @@ No test may assert, snapshot or print a real credential value.
 | `AC-022` | Inspect both hosts and build Android APK/iOS app without duplicated product behavior | `app` + `iosApp` | Automated build plus architecture review |
 | `AC-023` | `settings.gradle` lists only the layer modules, root and host; module build files declare only inward dependencies | whole project | Build plus architecture review |
 | `AC-024` | `KoinGraphTest`: `verify()` over the app modules and real creation of every screen ViewModel | `shared` | Automated |
-| `AC-025` | Run Gradle with JDK 21 and check `jdkHome` 17 in the compile logs and Java 17 class files | whole project | Manual check on the refactor; enforced by the root toolchain |
+| `AC-025` | Launch Gradle with JDK 21; `./gradlew --version` shows the daemon on Java 17, compile logs show `jdkHome` 17 and class files target Java 17 | whole project + `build-logic` | Manual check on the refactor; enforced by the convention plugins |
 
 ## Required test cases for new resource behavior
 

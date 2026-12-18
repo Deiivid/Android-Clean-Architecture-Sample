@@ -93,7 +93,7 @@ This prevents accidental source-control exposure only. Long-lived private creden
 - `AC-022` — Android and iOS hosts contain no product screens, repository wiring or duplicated navigation; each starts Koin through the shared `initKoin()` and delegates to the shared entry point.
 - `AC-023` — The Gradle build has exactly three layer modules, `domain`, `data` and `presentation`, plus the `shared` composition root and the `app` host; `presentation` and `data` depend only on `domain`.
 - `AC-024` — Koin provides every dependency by constructor; a test proves no constructor dependency is missing and every screen ViewModel can be created.
-- `AC-025` — Every Kotlin compilation uses JDK 17 from a single `jvmToolchain(17)`, whatever JDK runs Gradle, and emits Java 17 bytecode.
+- `AC-025` — Every Kotlin compilation and the Gradle daemon use JDK 17, whatever JDK launches Gradle, and emit Java 17 bytecode. The toolchain, SDK levels and targets are declared once, in `build-logic` convention plugins.
 
 ## Non-functional requirements
 

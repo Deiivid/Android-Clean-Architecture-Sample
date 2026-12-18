@@ -124,7 +124,7 @@ Failures cross the data boundary as `CatalogResult<Page<T>, CatalogError>`. Conn
 
 | Area | Selection |
 |---|---|
-| Language and runtime | Kotlin 2.3.21, Java 17 through `jvmToolchain(17)`, Swift 5 |
+| Language and runtime | Kotlin 2.3.21, Java 17 (toolchain and Gradle daemon), Swift 5 |
 | UI and navigation | Compose Multiplatform 1.10.3, Material 3, Navigation Compose 2.9.2 |
 | State and concurrency | ViewModel, StateFlow, Coroutines 1.11.0 |
 | Composition | Koin 4.2.2 at the shared root, checked by `KoinGraphTest` |
@@ -132,7 +132,7 @@ Failures cross the data boundary as `CatalogResult<Page<T>, CatalogError>`. Conn
 | Images | Coil 3.4.0 |
 | Testing | Kotlin Test, Turbine, Coroutines Test, Ktor MockEngine, Compose UI Test |
 | Quality | Android Lint, Detekt 1.23.8, KtLint Gradle 14.2.0, Kover 0.9.8 |
-| Build | AGP 9.0.0, Gradle 9.1.0, Android SDK 30–36, Xcode |
+| Build | AGP 9.0.0, Gradle 9.1.0 with `build-logic` convention plugins, Android SDK 30–36, Xcode |
 
 The Android application remains a separate host, as required by the AGP Kotlin Multiplatform plugin. Shared libraries use `com.android.kotlin.multiplatform.library`, and versions are centralized in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 

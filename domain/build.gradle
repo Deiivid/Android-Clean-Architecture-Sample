@@ -1,18 +1,8 @@
 plugins {
-    alias(libs.plugins.kotlin.multiplatform)
-    alias(libs.plugins.android.kotlin.multiplatform.library)
+    alias(libs.plugins.sample.kmp.library)
 }
 
 kotlin {
-    android {
-        namespace = 'es.davidnavarro.androidcleanarchitecture.domain'
-        compileSdk = 36
-        minSdk = 30
-        withHostTestBuilder {}.configure {}
-    }
-    iosArm64()
-    iosSimulatorArm64()
-
     sourceSets {
         commonTest {
             dependencies {

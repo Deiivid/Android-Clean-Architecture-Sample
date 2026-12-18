@@ -26,7 +26,9 @@ app ──> shared <── iosApp
 - `data` implements domain contracts; domain never imports data.
 - `presentation` depends only on domain, never on data.
 - Dependencies are injected with Koin by constructor. Only `shared` knows both `data` and `presentation`.
-- Every Kotlin compilation uses JDK 17 through one `jvmToolchain(17)` in the root `build.gradle`. Do not set `jvmTarget` or `compileOptions` per module.
+- Shared build setup lives in `build-logic` convention plugins: `sample.kmp.library` for the layers and `shared`, `sample.android.application` for `app`. They set the JDK 17 toolchain, Android SDK levels, iOS targets, host tests, ktlint and Kover. Versions and SDK levels come from `gradle/libs.versions.toml`.
+- Do not set `jvmTarget`, `compileOptions`, SDK levels or iOS targets in a module, and do not use `subprojects {}` or `allprojects {}`.
+- The Gradle daemon also runs on JDK 17 (`gradle/gradle-daemon-jvm.properties`); the foojay resolver downloads it when a machine lacks it.
 
 ## Global rules
 

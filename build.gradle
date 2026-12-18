@@ -11,29 +11,6 @@ plugins {
 
 apply from: rootProject.file('gradle/environment.gradle')
 
-subprojects {
-    // JDK 17 for every Kotlin and Java compilation, whatever JDK runs Gradle. The bytecode target follows it.
-    pluginManager.withPlugin('org.jetbrains.kotlin.multiplatform') {
-        kotlin.jvmToolchain(17)
-    }
-    pluginManager.withPlugin('com.android.application') {
-        kotlin.jvmToolchain(17)
-    }
-
-    apply plugin: 'org.jlleitschuh.gradle.ktlint'
-    apply plugin: 'org.jetbrains.kotlinx.kover'
-
-    ktlint {
-        android = true
-        outputToConsole = true
-        ignoreFailures = false
-        filter {
-            exclude('**/build/**')
-            exclude('**/generated/**')
-        }
-    }
-}
-
 configurations {
     detektCli
 }
