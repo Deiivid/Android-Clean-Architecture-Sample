@@ -179,6 +179,7 @@ Release builds are minified with R8 by default; the Android app is compiled agai
 
 - Nothing else for the command line: `./kotlin` provisions the JDK and the Android SDK.
 - IntelliJ IDEA 2026.2.3 or newer with the [Kotlin Toolchain plugin](https://plugins.jetbrains.com/plugin/31850-kotlin-toolchain) to edit and run it from an IDE.
+- Android Studio cannot open the project yet: it always tries to import it as a Gradle build and fails with "does not contain a Gradle build". Use the command line or IntelliJ IDEA with the Kotlin Toolchain and Android plugins.
 - macOS with Xcode for iOS builds.
 
 ### Build
