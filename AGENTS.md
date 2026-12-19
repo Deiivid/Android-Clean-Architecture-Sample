@@ -29,7 +29,7 @@ app ──> shared <── iosApp
 - The build uses the [Kotlin Toolchain](https://kotlin-toolchain.org/) (Alpha), not Gradle, through the committed `./kotlin` wrapper. `project.yaml` lists the modules and each module has a `module.yaml`.
 - Shared settings live in `templates/`: `common.module-template.yaml` sets JDK 17, `minSdk` 30, `targetSdk` 36 and the quality checks; `compileSdk` stays at the toolchain default that Compose needs. Do not repeat them in a module.
 - Module layout: `src/` (common), `src@android/`, `src@ios/`, `test/`, `test@android/`, and `composeResources/` for strings and images.
-- Local build plugins live in `build-plugins/`: `catalog-config` generates the catalog configuration from credentials, and `quality` runs Detekt and ktlint as checks.
+- Local build plugins live in `build-plugins/`: `catalog-config` generates the catalog configuration from credentials, and `quality` runs Detekt, ktlint and Android Lint as checks.
 
 ## Global rules
 
@@ -42,17 +42,14 @@ app ──> shared <── iosApp
 
 ## Validation
 
-Use the narrowest useful command while iterating (`-m <module>`, `-p android`). Before handoff of cross-module changes run:
+Use the narrowest useful command while iterating (`-m <module>`, `-p android`). Before handoff of cross-module changes run the CI gate, which is the same script GitHub Actions runs:
 
 ```bash
-./kotlin build
-./kotlin test
-./kotlin test -p iosSimulatorArm64
-./kotlin check --skip tests
-xcodebuild -project iosApp/module.xcodeproj -scheme app -sdk iphonesimulator \
-  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+scripts/ci.sh        # Android tests, Detekt, ktlint, Android Lint, debug app; iOS tests and Xcode build on macOS
 ```
 
-Fix style issues with `./kotlin do ktlintFormat`. There is no coverage gate, Android Lint or emulator test task yet: the Kotlin Toolchain has no equivalent.
+After a build or dependency change also run `scripts/verify-clean-copy.sh`, which repeats the gate from a fresh copy outside the working tree.
+
+Fix style issues with `./kotlin do ktlintFormat`. New Android Lint issues must be fixed, not baselined; `./kotlin do lintBaseline -m <module>` is only for debt accepted on purpose. There is no coverage gate or emulator test task yet: the Kotlin Toolchain has no equivalent, so keep the TDD's coverage-gap list current.
 
 Do not report a command as passing unless it actually ran.

@@ -17,7 +17,10 @@ class EpisodesViewModel(private val getEpisodes: GetEpisodesUseCase) : ViewModel
         loadEpisodes()
     }
 
-    fun retry() = loadEpisodes()
+    /** Retries page one after an initial error. Taps while it is loading are ignored. */
+    fun retry() {
+        if (_uiState.value is EpisodesUiState.Error) loadEpisodes()
+    }
 
     fun loadNextPage() {
         val current = _uiState.value as? EpisodesUiState.Content ?: return
@@ -29,7 +32,8 @@ class EpisodesViewModel(private val getEpisodes: GetEpisodesUseCase) : ViewModel
                 is CatalogResult.Success -> {
                     val nextPage = result.value
                     current.copy(
-                        episodes = current.episodes + nextPage.items,
+                        // The backend can shift between pages: never show an item twice.
+                        episodes = (current.episodes + nextPage.items).distinctBy { it.id },
                         page = nextPage.number,
                         totalPages = nextPage.totalPages,
                         totalEpisodes = nextPage.totalItems,
@@ -46,8 +50,8 @@ class EpisodesViewModel(private val getEpisodes: GetEpisodesUseCase) : ViewModel
     }
 
     private fun loadEpisodes() {
+        _uiState.value = EpisodesUiState.Loading
         viewModelScope.launch {
-            _uiState.value = EpisodesUiState.Loading
             _uiState.value = when (val result = getEpisodes(page = 1)) {
                 is CatalogResult.Success -> {
                     val page = result.value

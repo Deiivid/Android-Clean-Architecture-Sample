@@ -71,7 +71,7 @@ This project is intentionally small enough to understand and structured enough t
 - Spanish/English resource-backed copy, localized API values, large-text layouts and TalkBack semantics.
 - Ktor networking with OkHttp on Android and Darwin on iOS.
 - Environment-aware configuration without committing local credentials.
-- Android and iOS simulator tests, Detekt, ktlint and both host builds on every push.
+- Android and iOS simulator tests, Detekt, ktlint, Android Lint and both host builds on every push, from one script shared by CI and local runs.
 - A Gradle-free build with JetBrains' [Kotlin Toolchain](https://kotlin-toolchain.org/): declarative `module.yaml` files, shared templates and small local build plugins.
 - Design, testing and AI-agent instructions versioned with the code.
 
@@ -136,7 +136,9 @@ The project has no Gradle files. It builds with JetBrains' [Kotlin Toolchain](ht
 │  ╰─ kmp-library.module-template.yaml
 ├─ build-plugins/
 │  ├─ catalog-config/               # generates the configuration from credentials
-│  ╰─ quality/                      # Detekt and ktlint as checks
+│  ╰─ quality/                      # Detekt, ktlint and Android Lint as checks
+├─ config/                          # detekt.yml, lint.xml and Lint baselines
+├─ scripts/                         # ci.sh (the CI gate) and verify-clean-copy.sh
 ├─ domain/  data/  presentation/  shared/
 │  ├─ module.yaml                   # product type, dependencies, settings
 │  ├─ src/  src@android/  src@ios/  # common and platform code
@@ -151,7 +153,8 @@ Everyday commands:
 |---|---|
 | `./kotlin build` | Compiles every module for Android and iOS and builds both apps |
 | `./kotlin test` / `./kotlin test -p iosSimulatorArm64` | Runs the tests on Android / the iOS simulator |
-| `./kotlin check --skip tests` | Runs Detekt and ktlint |
+| `./kotlin check --skip tests` | Runs Detekt, ktlint and Android Lint |
+| `scripts/ci.sh` | Runs the same gate as CI: tests, static analysis and both apps |
 | `./kotlin do ktlintFormat` | Applies ktlint's automatic fixes |
 | `./kotlin run -m app` / `./kotlin run -m iosApp` | Installs and starts the Android / iOS app |
 | `./kotlin package -m app` | Builds the release bundle (AAB) with R8 |
@@ -168,7 +171,7 @@ Everyday commands:
 | Network | Ktor 3.4.3, kotlinx.serialization, OkHttp/Darwin engines |
 | Images | Coil 3.4.0 |
 | Testing | Kotlin Test, Turbine, Coroutines Test, Ktor MockEngine |
-| Quality | Detekt 1.23.8 and ktlint 1.5.0 as Kotlin Toolchain checks |
+| Quality | Detekt 1.23.8, ktlint 1.5.0 and Android Lint 32.5.3 as Kotlin Toolchain checks |
 | Build | [Kotlin Toolchain](https://kotlin-toolchain.org/) 0.15 (Alpha) with module templates and local build plugins, Android minSdk 30 and targetSdk 36, Xcode |
 
 Release builds are minified with R8 by default; the Android app is compiled against the toolchain's SDK 37, which Compose 1.13 requires, and still targets SDK 36.
@@ -177,7 +180,8 @@ Release builds are minified with R8 by default; the Android app is compiled agai
 
 ### Requirements
 
-- Nothing else for the command line: `./kotlin` provisions the JDK and the Android SDK.
+- For the command line, `./kotlin` provisions the JDK and the Android SDK used to build.
+- Android Lint also needs an Android SDK with platform 36: `ANDROID_HOME`, `sdk.dir` in `local.properties`, or Android Studio's default location, which `scripts/ci.sh` finds by itself. GitHub's runners already have it.
 - IntelliJ IDEA 2026.2.3 or newer with the [Kotlin Toolchain plugin](https://plugins.jetbrains.com/plugin/31850-kotlin-toolchain) to edit and run it from an IDE.
 - Android Studio cannot open the project yet: it always tries to import it as a Gradle build and fails with "does not contain a Gradle build". Use the command line or IntelliJ IDEA with the Kotlin Toolchain and Android plugins.
 - macOS with Xcode for iOS builds.
@@ -231,23 +235,20 @@ This prevents accidental source-control exposure; it does not make values embedd
 
 ## Quality gates
 
-The local and CI verification commands are:
+One script is the gate, locally and in GitHub Actions:
 
 ```bash
-./kotlin build
-./kotlin test
-./kotlin test -p iosSimulatorArm64
-./kotlin check --skip tests              # Detekt and ktlint
-xcodebuild -project iosApp/module.xcodeproj -scheme app \
-  -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-  CODE_SIGNING_ALLOWED=NO build
+scripts/ci.sh                    # Android gate, plus the iOS gate on macOS
+scripts/ci.sh android            # secretsStatus, Android tests, Detekt, ktlint, Android Lint, debug app
+scripts/ci.sh ios                # iOS simulator tests and the unsigned Xcode build
+scripts/verify-clean-copy.sh     # the same gate from a fresh copy outside the working tree
 ```
 
-`./kotlin do ktlintFormat` applies ktlint's automatic fixes.
+`./kotlin do ktlintFormat` applies ktlint's automatic fixes. Android Lint fails on any new issue; accepted debt lives in `config/lint-baseline/` and every exclusion in `config/lint.xml` says why.
 
 Portable tests run on Android and the iOS simulator. Coverage includes use-case delegation, complete DTO mapping, Ktor malformed/truncated responses, typed repository failures, cancellation propagation, credentials, save/restore round trips and every ViewModel transition for the three catalogs.
 
-Moving from Gradle to the Kotlin Toolchain removed three gates that have no equivalent yet: the Kover coverage threshold, Android Lint and the Compose UI tests that ran on a device or emulator (grouped semantics, live-region announcements and bottom-navigation adaptations). Accessibility now relies on manual checks until they can return. GitHub Actions runs the Android gate on Linux, the iOS gate on macOS and `secretsStatus` on every push and pull request.
+Moving from Gradle to the Kotlin Toolchain removed two gates that have no equivalent yet: the Kover coverage threshold and the Compose UI tests that ran on a device or emulator (grouped semantics, live-region announcements and bottom-navigation adaptations). Accessibility now relies on manual checks until they can return, and the TDD lists the remaining coverage gaps by module. GitHub Actions runs `scripts/ci.sh android` on Linux and `scripts/ci.sh ios` on macOS on every push and pull request.
 
 Engineering decisions are kept next to the implementation:
 

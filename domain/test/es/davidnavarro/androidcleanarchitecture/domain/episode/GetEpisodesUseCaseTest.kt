@@ -19,6 +19,14 @@ class GetEpisodesUseCaseTest {
         assertEquals(3, repository.requestedPage)
     }
 
+    @Test
+    fun `returns repository error unchanged`() = runTest {
+        val expected = CatalogError.Connectivity
+        val result = GetEpisodesUseCase(FakeEpisodeRepository(CatalogResult.Failure(expected)))(page = 1)
+
+        assertEquals(CatalogResult.Failure(expected), result)
+    }
+
     private class FakeEpisodeRepository(private val result: CatalogResult<Page<Episode>, CatalogError>) :
         EpisodeRepository {
         var requestedPage: Int? = null

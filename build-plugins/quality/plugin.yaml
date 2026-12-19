@@ -21,9 +21,37 @@ tasks:
       toolClasspath:
         - com.pinterest.ktlint:ktlint-cli:1.5.0
 
+  lint:
+    action: !es.davidnavarro.androidcleanarchitecture.build.lint
+      moduleDir: ${module.rootDir}
+      localProperties: ${project.rootDir}/local.properties
+      namespace: ${module.settings.android.namespace}
+      minSdk: ${module.settings.android.minSdk}
+      targetSdk: ${module.settings.android.targetSdk}
+      config: ${project.rootDir}/config/lint.xml
+      baselineDir: ${project.rootDir}/config/lint-baseline
+      reportDir: ${taskOutputDir}
+      toolClasspath:
+        - com.android.tools.lint:lint:32.5.3
+
+  lintBaseline:
+    action: !es.davidnavarro.androidcleanarchitecture.build.lintBaseline
+      moduleDir: ${module.rootDir}
+      localProperties: ${project.rootDir}/local.properties
+      namespace: ${module.settings.android.namespace}
+      minSdk: ${module.settings.android.minSdk}
+      targetSdk: ${module.settings.android.targetSdk}
+      config: ${project.rootDir}/config/lint.xml
+      baselineDir: ${project.rootDir}/config/lint-baseline
+      reportDir: ${taskOutputDir}
+      toolClasspath:
+        - com.android.tools.lint:lint:32.5.3
+
 checks:
   - detekt
   - ktlint
+  - lint
 
 commands:
   - ktlintFormat
+  - lintBaseline

@@ -132,7 +132,7 @@ internal fun CharacterNetworkScanner(size: Dp, modifier: Modifier = Modifier) {
                 strokeWidth = 2f
             )
             repeat(5) { index ->
-                val angle = (-90 + orbitRotation.value + index * 72) / 180.0 * PI
+                val angle = (orbitRotation.value + index * 72 - 90) / 180.0 * PI
                 val nodeCenter = Offset(
                     x = center.x + cos(angle).toFloat() * radius * .78f,
                     y = center.y + sin(angle).toFloat() * radius * .78f
