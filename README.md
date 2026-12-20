@@ -1,23 +1,89 @@
 <div align="center">
 
-# Rick and Morty · Clean Architecture Compose
+# Android Clean Architecture
 
-A Kotlin Multiplatform reference implementation for Android and iOS with one shared
-Compose UI, explicit boundaries, unidirectional data flow and testable architecture.
+**Clean Architecture your AI agent respects, for Android and Kotlin Multiplatform.**
+
+One command gives any project layer rules checked from the imports, a check after every edit Claude makes,
+and skills to add a feature end to end and verify it on a device. The Rick and Morty app below is the proof.
 
 [![Mobile CI](https://github.com/Deiivid/Android-Clean-Architecture-Sample/actions/workflows/ci.yml/badge.svg)](https://github.com/Deiivid/Android-Clean-Architecture-Sample/actions/workflows/ci.yml)
-![Android API](https://img.shields.io/badge/Android-API_30--36-3DDC84?logo=android&logoColor=white)
-![iOS](https://img.shields.io/badge/iOS-15%2B-000000?logo=apple&logoColor=white)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF?logo=kotlin&logoColor=white)
-![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.13.0-4285F4?logo=jetpackcompose&logoColor=white)
-![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
-![Kotlin Toolchain](https://img.shields.io/badge/Build-Kotlin_Toolchain_0.15-7F52FF?logo=kotlin&logoColor=white)
+![Android and iOS](https://img.shields.io/badge/Android_·_iOS-Kotlin_Multiplatform-7F52FF?logo=kotlin&logoColor=white)
+![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-D97757)
 
-[Screens](#screens) · [Video](#video-tour) · [Architecture](#architecture) · [Modules](#modules) · [Build](#build-with-the-kotlin-toolchain) · [Stack](#technology) · [Run](#getting-started) · [Secrets](#configuration-and-secrets) · [Quality](#quality-gates)
+[Install](#install) · [What you get](#what-you-get) · [How it works](#how-it-works) · [Demo app](#the-demo-app) · [Architecture](#architecture) · [Build](#build-with-the-kotlin-toolchain) · [Quality](#quality-gates)
+
+<img src="docs/images/favourites-demo.gif" width="300" alt="Android emulator: the user opens Rick Sanchez's detail, taps the heart to add him to favourites, goes back, and the characters list shows a heart next to his name.">
+
+<sub>Favourites were added to the demo with the kit's <code>new-feature</code> skill and walked on an emulator with <code>verify-on-device</code>. <a href="#what-happened-in-that-recording">What happened in that recording</a>.</sub>
 
 </div>
 
-## Screens
+> [!NOTE]
+> The demo app builds with JetBrains' Kotlin Toolchain (Alpha), which Android Studio cannot open yet: use the `./kotlin` wrapper. The kit itself installs in Gradle projects too.
+
+## Install
+
+**Claude Code**, as a plugin (skills and the edit hook stay in the plugin):
+
+```bash
+claude plugin marketplace add Deiivid/Android-Clean-Architecture-Sample
+claude plugin install android-clean-architecture@android-clean-architecture
+```
+
+Then, inside your project, run `/android-clean-architecture:setup`. It previews what it found and writes the files.
+
+**Codex, Cursor or any other agent**, or without the plugin (Python 3.9+, no dependencies):
+
+```bash
+git clone --depth 1 https://github.com/Deiivid/Android-Clean-Architecture-Sample.git /tmp/clean-kit
+python3 /tmp/clean-kit/kit/tools/install.py path/to/your/project --dry-run
+python3 /tmp/clean-kit/kit/tools/install.py path/to/your/project
+```
+
+The installer reads `project.yaml` (Kotlin Toolchain) or `settings.gradle(.kts)` (Gradle), finds the `domain`, `data` and `presentation` layers as modules (`ui` counts as presentation) or as folders inside one module, and works out each layer's packages from the code. It stops without writing anything if the folder is not an Android or Kotlin Multiplatform project.
+
+## What you get
+
+| File | What it does |
+|---|---|
+| `AGENTS.md` | The layers, the dependency rule and your build's test, lint and build commands, for any agent |
+| `CLAUDE.md` | `@AGENTS.md`, so Claude Code reads the same rules |
+| `.clean-architecture/layers.json` | The layer rules, generated from your code: which layer may import which, and which frameworks `domain` must never see |
+| `.clean-architecture/check_layers.py` | Fails with file, line, rule and the fix when an import breaks a layer. Same answer locally, in CI and in the hook |
+| `.clean-architecture/device.py` | Reads an Android screen as text, taps by label, cuts the network, takes screenshots and finds crashes, through adb |
+| `new-feature` skill | Domain, data, presentation, dependency injection and the mandatory tests, in that order, proven by the checks |
+| `verify-on-device` skill | Walks each acceptance criterion on a device or emulator, offline included, and writes a report with screenshots |
+| Edit hook | After every Kotlin or Java edit, checks that file and tells Claude what broke, so it fixes the import before going on |
+
+Existing files are never overwritten: the kit's version goes to `.clean-architecture/proposed/`. Files the kit wrote and nobody changed are updated on the next run, and a second run changes nothing. `install.py --check` fails in CI when the installed kit is out of date.
+
+## How it works
+
+The rules are checked from the import lines, not from the build, so the check is the same for Gradle, the Kotlin Toolchain, CI and an editor hook. When Claude writes an import that crosses a layer, the hook answers straight away:
+
+```text
+This edit breaks the layer rules. Fix it before going on:
+domain/src/.../favorite/ToggleFavoriteCharacterUseCase.kt:3: domain must not import data (es.davidnavarro.androidcleanarchitecture.data.favorite.InMemoryFavoriteCharactersRepository). domain is framework-free Kotlin: declare a model or a repository contract here and implement it in data.
+```
+
+Run the same check yourself, or in CI next to your tests:
+
+```bash
+python3 .clean-architecture/check_layers.py
+# Layer rules passed: 89 files checked.
+```
+
+### What happened in that recording
+
+1. `new-feature` started from the criteria: `FR-021`, `AC-029` and `AC-030` went into the [SDD](docs/specs/SDD-rick-and-morty-catalog.md) before any code.
+2. Tests first, failing for the right reason (`Unresolved reference 'ObserveFavoriteCharactersUseCase'`), then `domain` (contract and two use cases), `data` (an in-memory repository), `presentation` (a ViewModel, the heart button and the card mark) and the Koin wiring.
+3. Detekt rejected a function with too many parameters; the fix grouped the list actions instead of raising the threshold.
+4. `verify-on-device` drove the emulator with `device.py`: open Rick Sanchez, read "Add to favourites", tap it, read "Remove from favourites", go back, find the "Favourite" mark only on his card, remove it, then repeat page 1 with the network off and back on. The [report](verification/2026-12-20-favourites.md) has every screenshot.
+
+## The demo app
+
+### Screens
 
 <table>
   <tr>
@@ -44,7 +110,7 @@ Compose UI, explicit boundaries, unidirectional data flow and testable architect
 
 The Android and iOS apps render these same shared screens and consume the three catalog resources exposed by the public Rick and Morty API. Each destination owns its state, automatic pagination and retry behavior while route-based navigation preserves destination state. Selecting any character, location or episode opens a detail route from the already loaded model, without a second backend request.
 
-## Video tour
+### Video tour
 
 <p align="center">
   <a href="docs/media/catalog-tour.mp4">
@@ -137,8 +203,11 @@ The project has no Gradle files. It builds with JetBrains' [Kotlin Toolchain](ht
 ├─ build-plugins/
 │  ├─ catalog-config/               # generates the configuration from credentials
 │  ╰─ quality/                      # Detekt, ktlint and Android Lint as checks
-├─ config/                          # layers.json, detekt.yml, lint.xml and Lint baselines
-├─ scripts/                         # ci.sh (the CI gate), check_layers.py and verify-clean-copy.sh
+├─ config/                          # detekt.yml, lint.xml and Lint baselines
+├─ .clean-architecture/             # the kit installed in this repository: layer rules and tools
+├─ .claude-plugin/                  # Claude Code marketplace entry for kit/
+├─ kit/                             # the AI kit: installer, layer check, hook, device helper, skills, plugin
+├─ scripts/                         # ci.sh (the CI gate) and verify-clean-copy.sh
 ├─ domain/  data/  presentation/  shared/
 │  ├─ module.yaml                   # product type, dependencies, settings
 │  ├─ src/  src@android/  src@ios/  # common and platform code
@@ -244,7 +313,7 @@ scripts/ci.sh ios                # iOS simulator tests and the unsigned Xcode bu
 scripts/verify-clean-copy.sh     # the same gate from a fresh copy outside the working tree
 ```
 
-`python3 scripts/check_layers.py` fails when a layer imports what it must not, with the file, line and reason; the rules live in `config/layers.json`.
+`python3 .clean-architecture/check_layers.py` fails when a layer imports what it must not, with the file, line and reason; the rules live in `.clean-architecture/layers.json`.
 
 `./kotlin do ktlintFormat` applies ktlint's automatic fixes. Android Lint fails on any new issue; accepted debt lives in `config/lint-baseline/` and every exclusion in `config/lint.xml` says why.
 
