@@ -1,6 +1,6 @@
 # TDD — Rick and Morty catalog
 
-Test Design Document for [SDD version 1.8](../specs/SDD-rick-and-morty-catalog.md). Development follows the test-first loop: reproduce or specify a failing behavior, implement the smallest change, then refactor while the suite remains green.
+Test Design Document for [SDD version 1.9](../specs/SDD-rick-and-morty-catalog.md). Development follows the test-first loop: reproduce or specify a failing behavior, implement the smallest change, then refactor while the suite remains green.
 
 ## Test strategy
 
@@ -42,7 +42,9 @@ No test may assert, snapshot or print a real credential value.
 | `AC-025` | `./kotlin show settings -m <module>` shows `jvm.jdk.version` and `jvm.release` 17 from the common template | whole project + `templates` | Enforced by the template |
 | `AC-026` | `./kotlin build` passes and no `*.gradle*`, `gradlew` or `gradle/` file remains | whole project | Build plus review |
 | `AC-027` | Page-N failure, retry returning an already shown id; double retry tap after an initial error | `presentation` | Automated for all three ViewModels |
-| `AC-028` | Throwaway projects with each forbidden import, aliases, wildcards, backticks, Java static imports, similar package names, comments and strings after the header, `build/` folders, layers inside one module and every configuration mistake; plus this repository's own `config/layers.json` | `scripts/tests` | Automated, `python3 -m unittest discover -s scripts/tests` |
+| `AC-028` | Throwaway projects with each forbidden import, aliases, wildcards, backticks, Java static imports, similar package names, comments and strings after the header, `build/` folders, layers inside one module and every configuration mistake; plus this repository's own `.clean-architecture/layers.json` | `kit/tests` | Automated, `python3 -m unittest discover -s kit/tests` |
+| `AC-029` | Toggle once and twice; two ViewModels on one repository; button description and card mark on the emulator | `presentation` | `CharacterFavoritesViewModelTest`; device walk with `verify-on-device` |
+| `AC-030` | Empty start, add/remove in the in-memory repository, the same singleton for every screen | `data` + `shared` | `InMemoryFavoriteCharactersRepositoryTest`, `FavoriteCharactersUseCasesTest`, `KoinGraphTest` |
 
 ## Required test cases for new resource behavior
 
@@ -96,7 +98,7 @@ GitHub Actions runs `scripts/ci.sh android` on Linux and `scripts/ci.sh ios` on 
 
 ### Static analysis
 
-- `scripts/check_layers.py` checks the dependency rule from the import lines with the rules in `config/layers.json`. It ignores the build system, so the same check serves the Kotlin Toolchain, Gradle and agent hooks. Every violation prints the file, line, rule and the reason to show the fix.
+- `.clean-architecture/check_layers.py` checks the dependency rule from the import lines with the rules in `.clean-architecture/layers.json`. It ignores the build system, so the same check serves the Kotlin Toolchain, Gradle and agent hooks. Every violation prints the file, line, rule and the reason to show the fix.
 - Detekt (`config/detekt/detekt.yml`), ktlint (`.editorconfig`) and Android Lint (`config/lint.xml`) are checks of the local `quality` build plugin and run with `./kotlin check`.
 - Lint runs with every check enabled and warnings as errors. Accepted debt is in `config/lint-baseline/<module>-baseline.xml` (today only `OldTargetApi`: targetSdk 36 while 37 exists). Regenerate a baseline with `./kotlin do lintBaseline -m <module>` only to accept debt on purpose.
 - The Kotlin Toolchain has no Lint integration, so the plugin describes each module to Lint by hand: production sources listed file by file, resources and a manifest with the namespace and API levels from the module settings. Lint therefore runs without the compiled classpath, so checks that need library types (Compose-specific Lint rules) do not run.
@@ -176,7 +178,14 @@ For each release or architectural change record the command/device, result, fail
 
 ### 2026-12-19 — Layer rules check, macOS
 
-- PASS: the 13 `scripts/tests` cases failed first because `scripts/check_layers.py` did not exist, and passed after it was added (`AC-028`).
-- PASS: `python3 scripts/check_layers.py` checked 81 files of `domain`, `data` and `presentation` with no violation (`AC-028`).
+- PASS: the 13 `scripts/tests` cases (now in `kit/tests`) failed first because `scripts/check_layers.py` (now `kit/tools/check_layers.py`) did not exist, and passed after it was added (`AC-028`).
+- PASS: `python3 .clean-architecture/check_layers.py` checked 81 files of `domain`, `data` and `presentation` with no violation (`AC-028`).
 - PASS: adding `import …data.di.dataModule` to `CharactersViewModel.kt` failed with file, line, rule and reason; adding `import io.ktor.client.HttpClient` to a `domain` file made `scripts/ci.sh android` stop at the layer step. Both changes were reverted (`AC-028`).
 - PASS: `scripts/ci.sh android` with the layer step: tests, Detekt, ktlint, Android Lint and the debug app.
+
+### 2026-12-20 — Favourites with the kit's `new-feature` skill, macOS and Pixel 10 Pro emulator (Android 17, API 37)
+
+- PASS: the favourites tests failed first to compile (`Unresolved reference 'ObserveFavoriteCharactersUseCase'`) and passed after the change (`AC-029`, `AC-030`).
+- PASS: `KoinGraphTest` creates `CharacterFavoritesViewModel` and resolves one `FavoriteCharactersRepository` for every screen (`AC-030`).
+- PASS: on the emulator, driven by `.clean-architecture/device.py`, the detail button read "Add to favourites", switched to "Remove from favourites", only Rick Sanchez's card showed the "Favourite" mark and removing it left none; page 1 with the network off showed the connectivity error and Retry recovered it after reconnecting; no crash (`AC-002`, `AC-003`, `AC-029`). Report: `verification/2026-12-20-favourites.md`.
+- NOT CHECKED: TalkBack, and losing favourites after a restart on the device (`AC-030` is covered by tests only).

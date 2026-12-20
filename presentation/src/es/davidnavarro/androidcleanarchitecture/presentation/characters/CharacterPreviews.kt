@@ -21,9 +21,7 @@ private fun CharactersScreenPreview() {
                 totalPages = 42,
                 totalCharacters = 826
             ),
-            onRetry = {},
-            onLoadMore = {},
-            onCharacterClick = {}
+            actions = CharactersActions()
         )
     }
 }

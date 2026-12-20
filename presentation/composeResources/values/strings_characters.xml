@@ -48,4 +48,7 @@
         <item quantity="one">%1$d episodio</item>
         <item quantity="other">%1$d episodios</item>
     </plurals>
+    <string name="character_favorite_add">Añadir a favoritos</string>
+    <string name="character_favorite_remove">Quitar de favoritos</string>
+    <string name="character_favorite_mark">Favorito</string>
 </resources>

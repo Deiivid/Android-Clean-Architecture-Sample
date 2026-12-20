@@ -7,6 +7,9 @@ product:
 apply:
   - //templates/kmp-library.module-template.yaml
 
+dependencies:
+  - $libs.coroutines.core
+
 test-dependencies:
   - $libs.coroutines.test
 

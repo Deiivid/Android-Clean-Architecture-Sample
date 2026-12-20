@@ -4,12 +4,14 @@ import es.davidnavarro.androidcleanarchitecture.data.character.NetworkCharacterR
 import es.davidnavarro.androidcleanarchitecture.data.config.ApiCredentials
 import es.davidnavarro.androidcleanarchitecture.data.config.NetworkConfiguration
 import es.davidnavarro.androidcleanarchitecture.data.episode.NetworkEpisodeRepository
+import es.davidnavarro.androidcleanarchitecture.data.favorite.InMemoryFavoriteCharactersRepository
 import es.davidnavarro.androidcleanarchitecture.data.location.NetworkLocationRepository
 import es.davidnavarro.androidcleanarchitecture.data.network.KtorRickAndMortyApi
 import es.davidnavarro.androidcleanarchitecture.data.network.RickAndMortyApi
 import es.davidnavarro.androidcleanarchitecture.data.network.createCatalogHttpClient
 import es.davidnavarro.androidcleanarchitecture.domain.character.CharacterRepository
 import es.davidnavarro.androidcleanarchitecture.domain.episode.EpisodeRepository
+import es.davidnavarro.androidcleanarchitecture.domain.favorite.FavoriteCharactersRepository
 import es.davidnavarro.androidcleanarchitecture.domain.location.LocationRepository
 import io.ktor.client.HttpClient
 import org.koin.core.module.Module
@@ -29,4 +31,5 @@ fun dataModule(configuration: NetworkConfiguration, credentials: ApiCredentials)
     singleOf(::NetworkCharacterRepository) { bind<CharacterRepository>() }
     singleOf(::NetworkLocationRepository) { bind<LocationRepository>() }
     singleOf(::NetworkEpisodeRepository) { bind<EpisodeRepository>() }
+    singleOf(::InMemoryFavoriteCharactersRepository) { bind<FavoriteCharactersRepository>() }
 }

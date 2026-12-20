@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Person
@@ -33,6 +35,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -55,6 +58,8 @@ import es.davidnavarro.androidcleanarchitecture.presentation.designsystem.Catalo
 import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources.Res
 import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources.character_back
 import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources.character_detail_title
+import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources.character_favorite_add
+import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources.character_favorite_remove
 import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources.character_image_description
 import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources.character_location_label
 import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources.character_origin_label
@@ -63,7 +68,12 @@ import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun CharacterDetailScreen(character: Character, onBack: () -> Unit) {
+fun CharacterDetailScreen(
+    character: Character,
+    onBack: () -> Unit,
+    isFavorite: Boolean = false,
+    onToggleFavorite: () -> Unit = {}
+) {
     Box(Modifier.fillMaxSize()) {
         CharacterSpaceBackdrop()
         Scaffold(containerColor = Color.Transparent) { padding ->
@@ -75,7 +85,7 @@ fun CharacterDetailScreen(character: Character, onBack: () -> Unit) {
                 ),
                 verticalArrangement = Arrangement.spacedBy(CatalogDimens.dp16)
             ) {
-                item(key = "hero") { CharacterDetailHero(character, onBack) }
+                item(key = "hero") { CharacterDetailHero(character, isFavorite, onToggleFavorite, onBack) }
                 item(key = "information") {
                     CharacterInformationCard(
                         character = character,
@@ -88,7 +98,12 @@ fun CharacterDetailScreen(character: Character, onBack: () -> Unit) {
 }
 
 @Composable
-private fun CharacterDetailHero(character: Character, onBack: () -> Unit) {
+private fun CharacterDetailHero(
+    character: Character,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    onBack: () -> Unit
+) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val statusAccent = characterStatusStyle(character.status).color
         val responsiveHeight = (maxWidth * HERO_HEIGHT_RATIO).coerceIn(CatalogDimens.dp380, CatalogDimens.dp520)
@@ -117,7 +132,10 @@ private fun CharacterDetailHero(character: Character, onBack: () -> Unit) {
             )
             CharacterDetailTopBar(
                 onBack = onBack,
+                isFavorite = isFavorite,
+                onToggleFavorite = onToggleFavorite,
                 modifier = Modifier
+                    .fillMaxWidth()
                     .align(Alignment.TopStart)
                     .padding(horizontal = CatalogDimens.dp16, vertical = CatalogDimens.dp8)
             )
@@ -168,7 +186,12 @@ private fun CharacterPortraitScanner(character: Character, accent: Color, modifi
 }
 
 @Composable
-private fun CharacterDetailTopBar(onBack: () -> Unit, modifier: Modifier = Modifier) {
+private fun CharacterDetailTopBar(
+    onBack: () -> Unit,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Surface(
             modifier = Modifier.size(CatalogDimens.dp44),
@@ -188,10 +211,28 @@ private fun CharacterDetailTopBar(onBack: () -> Unit, modifier: Modifier = Modif
         Spacer(Modifier.width(CatalogDimens.dp16))
         Text(
             text = stringResource(Res.string.character_detail_title),
+            modifier = Modifier.weight(1f),
             color = CharacterText,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Black
         )
+        Surface(
+            modifier = Modifier.size(CatalogDimens.dp44),
+            shape = CircleShape,
+            color = CharacterGreen.copy(alpha = .1f),
+            border = BorderStroke(CatalogDimens.dp1, CharacterGreen.copy(alpha = .62f)),
+            shadowElevation = CatalogDimens.dp3
+        ) {
+            IconToggleButton(checked = isFavorite, onCheckedChange = { onToggleFavorite() }) {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = stringResource(
+                        if (isFavorite) Res.string.character_favorite_remove else Res.string.character_favorite_add
+                    ),
+                    tint = CharacterGreen
+                )
+            }
+        }
     }
 }
 

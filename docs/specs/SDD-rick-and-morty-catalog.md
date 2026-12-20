@@ -5,7 +5,7 @@ Software Design Document. This is the source of truth for product behavior and a
 | Field | Value |
 |---|---|
 | Status | Implemented |
-| Version | 1.8 |
+| Version | 1.9 |
 | Platforms | Android API 30–36; iOS/iPadOS 15+ |
 | Backend | Rick and Morty REST API |
 | Owner | Repository maintainers |
@@ -44,6 +44,7 @@ Provide a backend-driven Compose catalog for every public Rick and Morty resourc
 - `FR-018` — Each platform host contains only lifecycle/bootstrap code and the platform HTTP engine; no product behavior is duplicated.
 - `FR-019` — Recovering from a failure never shows an item twice and never starts a second page-1 request while one is running.
 - `FR-020` — The layer rules are executable: a build-independent check reads every import and fails when a layer imports what it must not, so people and AI agents get the same answer locally, in CI and in editor hooks.
+- `FR-021` — A character can be marked as a favourite from its detail screen, and the characters list shows which ones are favourites. Favourites last while the app runs; they are not stored on the device.
 
 ## Design
 
@@ -98,7 +99,9 @@ This prevents accidental source-control exposure only. Long-lived private creden
 - `AC-025` — Every JVM and Android compilation uses JDK 17 and emits Java 17 bytecode, whatever JDK runs the build. The JDK and Android SDK levels are declared once, in `templates/common.module-template.yaml`.
 - `AC-026` — The project builds with the Kotlin Toolchain through the committed `./kotlin` wrapper and contains no Gradle build files.
 - `AC-027` — After a page-N failure, the retried page is appended so that each item id appears once, even when the backend returns items already shown. Repeated retry taps after an initial error request page 1 once.
-- `AC-028` — `scripts/check_layers.py` fails with file, line, rule and the reason when `presentation` imports `data`, `domain` imports `data`, `presentation`, Android, AndroidX, Ktor, Koin, Compose or Coil, or `data` imports `presentation` or UI frameworks. A configuration mistake (unknown layer, missing path, layer without sources) fails instead of passing silently. The rules live in `config/layers.json` and the check runs in `scripts/ci.sh`.
+- `AC-028` — `.clean-architecture/check_layers.py` fails with file, line, rule and the reason when `presentation` imports `data`, `domain` imports `data`, `presentation`, Android, AndroidX, Ktor, Koin, Compose or Coil, or `data` imports `presentation` or UI frameworks. A configuration mistake (unknown layer, missing path, layer without sources) fails instead of passing silently. The rules live in `.clean-architecture/layers.json` and the check runs in `scripts/ci.sh`.
+- `AC-029` — On a character detail, the favourite button reads "Add to favourites"; tapping it switches it to "Remove from favourites" and that character's card in the list shows a favourite mark described as "Favourite". Tapping again removes both. Other characters are unaffected.
+- `AC-030` — Favourites are kept in memory for the session: every screen reads the same repository, nothing is written to disk, and an empty set is the starting state.
 
 ## Non-functional requirements
 

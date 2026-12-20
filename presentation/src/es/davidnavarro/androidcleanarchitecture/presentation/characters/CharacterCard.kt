@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Tv
@@ -51,13 +52,14 @@ import es.davidnavarro.androidcleanarchitecture.presentation.designsystem.Catalo
 import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources.Res
 import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources.character_episodes_label
 import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources.character_episodes_short
+import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources.character_favorite_mark
 import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources.character_location_label
 import es.davidnavarro.androidcleanarchitecture.presentation.generated.resources.character_origin_label
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun CharacterCard(character: Character, onClick: () -> Unit) {
+internal fun CharacterCard(character: Character, onClick: () -> Unit, isFavorite: Boolean = false) {
     val useVerticalLayout = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
     val statusStyle = characterStatusStyle(character.status)
     val accent = when (character.status.lowercase()) {
@@ -84,7 +86,7 @@ internal fun CharacterCard(character: Character, onClick: () -> Unit) {
                             .aspectRatio(LARGE_CARD_ASPECT_RATIO)
                     )
                     Spacer(Modifier.height(CatalogDimens.dp12))
-                    CharacterSummary(character)
+                    CharacterSummary(character, isFavorite)
                 }
             } else {
                 Row(
@@ -103,6 +105,7 @@ internal fun CharacterCard(character: Character, onClick: () -> Unit) {
                     Spacer(Modifier.width(CatalogDimens.dp14))
                     CharacterSummary(
                         character = character,
+                        isFavorite = isFavorite,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -128,7 +131,7 @@ private fun CharacterPortrait(character: Character, modifier: Modifier) {
 }
 
 @Composable
-private fun CharacterSummary(character: Character, modifier: Modifier = Modifier) {
+private fun CharacterSummary(character: Character, isFavorite: Boolean, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CatalogDimens.dp4)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -144,6 +147,15 @@ private fun CharacterSummary(character: Character, modifier: Modifier = Modifier
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (isFavorite) {
+                Spacer(Modifier.width(CatalogDimens.dp6))
+                Icon(
+                    imageVector = Icons.Filled.Favorite,
+                    contentDescription = stringResource(Res.string.character_favorite_mark),
+                    tint = CharacterGreen,
+                    modifier = Modifier.size(CatalogDimens.dp20)
+                )
+            }
             Spacer(Modifier.width(CatalogDimens.dp8))
             StatusPill(character.status)
         }

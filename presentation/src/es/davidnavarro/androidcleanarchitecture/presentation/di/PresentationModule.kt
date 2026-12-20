@@ -2,7 +2,10 @@ package es.davidnavarro.androidcleanarchitecture.presentation.di
 
 import es.davidnavarro.androidcleanarchitecture.domain.character.GetCharactersUseCase
 import es.davidnavarro.androidcleanarchitecture.domain.episode.GetEpisodesUseCase
+import es.davidnavarro.androidcleanarchitecture.domain.favorite.ObserveFavoriteCharactersUseCase
+import es.davidnavarro.androidcleanarchitecture.domain.favorite.ToggleFavoriteCharacterUseCase
 import es.davidnavarro.androidcleanarchitecture.domain.location.GetLocationsUseCase
+import es.davidnavarro.androidcleanarchitecture.presentation.characters.CharacterFavoritesViewModel
 import es.davidnavarro.androidcleanarchitecture.presentation.characters.CharactersViewModel
 import es.davidnavarro.androidcleanarchitecture.presentation.episodes.EpisodesViewModel
 import es.davidnavarro.androidcleanarchitecture.presentation.locations.LocationsViewModel
@@ -16,7 +19,10 @@ val presentationModule: Module = module {
     factoryOf(::GetCharactersUseCase)
     factoryOf(::GetLocationsUseCase)
     factoryOf(::GetEpisodesUseCase)
+    factoryOf(::ObserveFavoriteCharactersUseCase)
+    factoryOf(::ToggleFavoriteCharacterUseCase)
     viewModelOf(::CharactersViewModel)
     viewModelOf(::LocationsViewModel)
     viewModelOf(::EpisodesViewModel)
+    viewModelOf(::CharacterFavoritesViewModel)
 }
