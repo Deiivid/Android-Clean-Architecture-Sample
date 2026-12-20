@@ -2,7 +2,7 @@
 # The same quality gate as GitHub Actions, runnable locally. CI calls this script, so they cannot drift apart.
 #
 #   scripts/ci.sh            Android gate, plus the iOS gate on macOS
-#   scripts/ci.sh android    Android tests, Detekt, ktlint, Android Lint and the debug app
+#   scripts/ci.sh android    Layer rules, Android tests, Detekt, ktlint, Android Lint and the debug app
 #   scripts/ci.sh ios        iOS simulator tests and the unsigned Xcode build (macOS only)
 set -euo pipefail
 
@@ -21,6 +21,9 @@ fi
 step() { printf '\n==> %s\n' "$1"; }
 
 android_gate() {
+  step "Layer rules"
+  python3 -m unittest discover -s scripts/tests
+  python3 scripts/check_layers.py
   step "Configuration sources (names only, never values)"
   ./kotlin do secretsStatus
   step "Android unit tests"

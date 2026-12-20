@@ -137,8 +137,8 @@ The project has no Gradle files. It builds with JetBrains' [Kotlin Toolchain](ht
 ├─ build-plugins/
 │  ├─ catalog-config/               # generates the configuration from credentials
 │  ╰─ quality/                      # Detekt, ktlint and Android Lint as checks
-├─ config/                          # detekt.yml, lint.xml and Lint baselines
-├─ scripts/                         # ci.sh (the CI gate) and verify-clean-copy.sh
+├─ config/                          # layers.json, detekt.yml, lint.xml and Lint baselines
+├─ scripts/                         # ci.sh (the CI gate), check_layers.py and verify-clean-copy.sh
 ├─ domain/  data/  presentation/  shared/
 │  ├─ module.yaml                   # product type, dependencies, settings
 │  ├─ src/  src@android/  src@ios/  # common and platform code
@@ -239,10 +239,12 @@ One script is the gate, locally and in GitHub Actions:
 
 ```bash
 scripts/ci.sh                    # Android gate, plus the iOS gate on macOS
-scripts/ci.sh android            # secretsStatus, Android tests, Detekt, ktlint, Android Lint, debug app
+scripts/ci.sh android            # layer rules, secretsStatus, Android tests, Detekt, ktlint, Android Lint, debug app
 scripts/ci.sh ios                # iOS simulator tests and the unsigned Xcode build
 scripts/verify-clean-copy.sh     # the same gate from a fresh copy outside the working tree
 ```
+
+`python3 scripts/check_layers.py` fails when a layer imports what it must not, with the file, line and reason; the rules live in `config/layers.json`.
 
 `./kotlin do ktlintFormat` applies ktlint's automatic fixes. Android Lint fails on any new issue; accepted debt lives in `config/lint-baseline/` and every exclusion in `config/lint.xml` says why.
 

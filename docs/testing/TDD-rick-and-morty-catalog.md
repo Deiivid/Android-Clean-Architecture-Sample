@@ -1,6 +1,6 @@
 # TDD — Rick and Morty catalog
 
-Test Design Document for [SDD version 1.7](../specs/SDD-rick-and-morty-catalog.md). Development follows the test-first loop: reproduce or specify a failing behavior, implement the smallest change, then refactor while the suite remains green.
+Test Design Document for [SDD version 1.8](../specs/SDD-rick-and-morty-catalog.md). Development follows the test-first loop: reproduce or specify a failing behavior, implement the smallest change, then refactor while the suite remains green.
 
 ## Test strategy
 
@@ -42,6 +42,7 @@ No test may assert, snapshot or print a real credential value.
 | `AC-025` | `./kotlin show settings -m <module>` shows `jvm.jdk.version` and `jvm.release` 17 from the common template | whole project + `templates` | Enforced by the template |
 | `AC-026` | `./kotlin build` passes and no `*.gradle*`, `gradlew` or `gradle/` file remains | whole project | Build plus review |
 | `AC-027` | Page-N failure, retry returning an already shown id; double retry tap after an initial error | `presentation` | Automated for all three ViewModels |
+| `AC-028` | Throwaway projects with each forbidden import, aliases, wildcards, backticks, Java static imports, similar package names, comments and strings after the header, `build/` folders, layers inside one module and every configuration mistake; plus this repository's own `config/layers.json` | `scripts/tests` | Automated, `python3 -m unittest discover -s scripts/tests` |
 
 ## Required test cases for new resource behavior
 
@@ -86,7 +87,7 @@ The template's reference loop, from criterion to green:
 
 ```bash
 scripts/ci.sh            # Android gate, plus the iOS gate on macOS
-scripts/ci.sh android    # secretsStatus, Android tests, Detekt, ktlint, Android Lint, debug app
+scripts/ci.sh android    # layer rules, secretsStatus, Android tests, Detekt, ktlint, Android Lint, debug app
 scripts/ci.sh ios        # iOS simulator tests and the unsigned Xcode build
 scripts/verify-clean-copy.sh   # the same gate from a fresh copy outside the working tree
 ```
@@ -95,6 +96,7 @@ GitHub Actions runs `scripts/ci.sh android` on Linux and `scripts/ci.sh ios` on 
 
 ### Static analysis
 
+- `scripts/check_layers.py` checks the dependency rule from the import lines with the rules in `config/layers.json`. It ignores the build system, so the same check serves the Kotlin Toolchain, Gradle and agent hooks. Every violation prints the file, line, rule and the reason to show the fix.
 - Detekt (`config/detekt/detekt.yml`), ktlint (`.editorconfig`) and Android Lint (`config/lint.xml`) are checks of the local `quality` build plugin and run with `./kotlin check`.
 - Lint runs with every check enabled and warnings as errors. Accepted debt is in `config/lint-baseline/<module>-baseline.xml` (today only `OldTargetApi`: targetSdk 36 while 37 exists). Regenerate a baseline with `./kotlin do lintBaseline -m <module>` only to accept debt on purpose.
 - The Kotlin Toolchain has no Lint integration, so the plugin describes each module to Lint by hand: production sources listed file by file, resources and a manifest with the namespace and API levels from the module settings. Lint therefore runs without the compiled classpath, so checks that need library types (Compose-specific Lint rules) do not run.
@@ -171,3 +173,10 @@ For each release or architectural change record the command/device, result, fail
 - PASS: on the emulator the app loaded 20 of 826 characters; with Wi-Fi and data off, scrolling to the end showed "The next page could not be loaded." and Retry; with the network back, Retry appended the next page and pagination continued without a crash or fatal Logcat entry (`AC-001`, `AC-005`, `AC-014`, `AC-027`).
 - Observed: portraits of the characters appended right after the network came back stayed empty in the captured frame.
 - Not run: the iOS app on a simulator, TalkBack, large text and dark theme.
+
+### 2026-12-19 — Layer rules check, macOS
+
+- PASS: the 13 `scripts/tests` cases failed first because `scripts/check_layers.py` did not exist, and passed after it was added (`AC-028`).
+- PASS: `python3 scripts/check_layers.py` checked 81 files of `domain`, `data` and `presentation` with no violation (`AC-028`).
+- PASS: adding `import …data.di.dataModule` to `CharactersViewModel.kt` failed with file, line, rule and reason; adding `import io.ktor.client.HttpClient` to a `domain` file made `scripts/ci.sh android` stop at the layer step. Both changes were reverted (`AC-028`).
+- PASS: `scripts/ci.sh android` with the layer step: tests, Detekt, ktlint, Android Lint and the debug app.

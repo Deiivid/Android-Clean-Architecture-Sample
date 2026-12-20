@@ -38,7 +38,7 @@ jobs:
           key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml') }}
           restore-keys: kotlin-toolchain-${{ runner.os }}-
 
-      # Same gate as `scripts/ci.sh android` locally: tests, Detekt, ktlint, Android Lint and the debug app.
+      # Same gate as `scripts/ci.sh android` locally: layer rules, tests, Detekt, ktlint, Android Lint and the debug app.
       # Android Lint reads the runner's preinstalled SDK through ANDROID_HOME.
       - name: Android quality gate
         run: scripts/ci.sh android
