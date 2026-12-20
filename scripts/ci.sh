@@ -22,8 +22,9 @@ step() { printf '\n==> %s\n' "$1"; }
 
 android_gate() {
   step "Layer rules"
-  python3 -m unittest discover -s scripts/tests
-  python3 scripts/check_layers.py
+  python3 -m unittest discover -s kit/tests
+  python3 kit/tools/install.py . --check
+  python3 .clean-architecture/check_layers.py
   step "Configuration sources (names only, never values)"
   ./kotlin do secretsStatus
   step "Android unit tests"

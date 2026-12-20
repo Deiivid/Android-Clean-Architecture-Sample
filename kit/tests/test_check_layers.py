@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-SCRIPT = REPO / "scripts" / "check_layers.py"
+SCRIPT = REPO / "kit" / "tools" / "check_layers.py"
 
 CONFIG = {
     "layers": {
@@ -31,7 +31,7 @@ def kotlin(package, *imports, body="class Sample"):
     return "\n".join(lines)
 
 
-class CheckLayersTest(unittest.TestCase):
+class ProjectCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
@@ -56,6 +56,8 @@ class CheckLayersTest(unittest.TestCase):
             cwd=self.root, capture_output=True, text=True,
         )
 
+
+class CheckLayersTest(ProjectCase):
     def test_clean_project_passes(self):
         result = self.run_check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -151,6 +153,24 @@ class CheckLayersTest(unittest.TestCase):
         result = subprocess.run([sys.executable, str(SCRIPT), "--config", "absent.json"],
                                 cwd=self.root, capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)
+
+
+class CheckOnlyGivenFilesTest(ProjectCase):
+    def run_files(self, *files):
+        (self.root / "layers.json").write_text(json.dumps(self.config))
+        return subprocess.run([sys.executable, str(SCRIPT), "--config", "layers.json", "--files", *files],
+                              cwd=self.root, capture_output=True, text=True)
+
+    def test_only_the_given_files_are_checked(self):
+        self.write("domain/src/Bad.kt", kotlin("com.example.domain", "android.os.Bundle"))
+        self.assertEqual(self.run_files("domain/src/Model.kt").returncode, 0)
+        result = self.run_files(str(self.root / "domain/src/Bad.kt"))
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("domain/src/Bad.kt:3", result.stdout)
+
+    def test_files_outside_layers_or_project_are_ignored(self):
+        self.write("build.gradle.kts", "plugins {}")
+        self.assertEqual(self.run_files("build.gradle.kts", "/elsewhere/X.kt").returncode, 0)
 
 
 class RepositoryLayersTest(unittest.TestCase):
