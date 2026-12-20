@@ -1,0 +1,18 @@
+{
+  "description": "Checks the layer rules of each Kotlin or Java file Claude edits. Silent in projects without .clean-architecture/layers.json.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/tools/hook_check.py"],
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
