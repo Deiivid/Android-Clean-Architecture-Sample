@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="250" viewBox="0 0 1280 250" role="img" aria-label="Claude edits a Kotlin file, the hook reads its imports, reports that domain must not import data, and Claude fixes it before going on">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5D5875"/></marker></defs>
+<rect x="32" y="40" width="266" height="170" rx="16" fill="#FFFFFF" stroke="#D9D4EE" stroke-width="2"/>
+<circle cx="72" cy="84" r="20" fill="none" stroke="#1B1530" stroke-width="2.5"/>
+<text x="72" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1B1530">1</text>
+<text x="56" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" font-weight="600" fill="#1B1530">Claude edits</text>
+<text x="56" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" fill="#5D5875">a Kotlin file</text>
+<line x1="306" y1="125.0" x2="342" y2="125.0" stroke="#5D5875" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="350" y="40" width="266" height="170" rx="16" fill="#FFFFFF" stroke="#D9D4EE" stroke-width="2"/>
+<circle cx="390" cy="84" r="20" fill="none" stroke="#1B1530" stroke-width="2.5"/>
+<text x="390" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1B1530">2</text>
+<text x="374" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" font-weight="600" fill="#1B1530">The hook reads</text>
+<text x="374" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" fill="#5D5875">its imports</text>
+<line x1="624" y1="125.0" x2="660" y2="125.0" stroke="#5D5875" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="668" y="40" width="266" height="170" rx="16" fill="#FFEBE9" stroke="#D1242F" stroke-width="2"/>
+<circle cx="708" cy="84" r="20" fill="none" stroke="#D1242F" stroke-width="2.5"/>
+<text x="708" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#D1242F">✗</text>
+<text x="692" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" font-weight="600" fill="#1B1530">domain must not</text>
+<text x="692" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" fill="#5D5875">import data</text>
+<line x1="942" y1="125.0" x2="978" y2="125.0" stroke="#5D5875" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="986" y="40" width="266" height="170" rx="16" fill="#DAFBE1" stroke="#1A7F37" stroke-width="2"/>
+<circle cx="1026" cy="84" r="20" fill="none" stroke="#1A7F37" stroke-width="2.5"/>
+<text x="1026" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1A7F37">✓</text>
+<text x="1010" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" font-weight="600" fill="#1B1530">Claude fixes it</text>
+<text x="1010" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" fill="#5D5875">before going on</text>
+</svg>
