@@ -33,3 +33,5 @@ disable-model-invocation: true
 4. Files reported as `kept` already existed and were not touched. Their proposed version is in `.clean-architecture/proposed/`: offer to merge the useful parts, for example the Architecture and Commands sections of `AGENTS.md`.
 
 5. Suggest adding `python3 .clean-architecture/check_layers.py` to the project's CI next to the tests, and committing `.clean-architecture/` except `proposed/`.
+
+6. Offer the badge the installer printed for the README. Add it only if the user says yes, next to their other badges, and change nothing else in the README. `install.py --badge` prints it again.

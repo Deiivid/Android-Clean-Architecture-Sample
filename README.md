@@ -8,6 +8,7 @@
 One command gives any project layer rules checked from the imports, a check after every edit Claude makes,
 and skills to add a feature end to end and verify it on a device. The Rick and Morty app below is the proof.
 
+[![Clean Architecture: AI-guarded](https://img.shields.io/badge/Clean_Architecture-AI--guarded-7F52FF)](https://github.com/Deiivid/Android-Clean-Architecture-Sample)
 [![Mobile CI](https://github.com/Deiivid/Android-Clean-Architecture-Sample/actions/workflows/ci.yml/badge.svg)](https://github.com/Deiivid/Android-Clean-Architecture-Sample/actions/workflows/ci.yml)
 ![Android and iOS](https://img.shields.io/badge/Android_·_iOS-Kotlin_Multiplatform-7F52FF?logo=kotlin&logoColor=white)
 ![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-D97757)
@@ -68,6 +69,20 @@ The installer reads `project.yaml` (Kotlin Toolchain) or `settings.gradle(.kts)`
 | Edit hook | After every Kotlin or Java edit, checks that file and tells Claude what broke, so it fixes the import before going on |
 
 Existing files are never overwritten: the kit's version goes to `.clean-architecture/proposed/`. Files the kit wrote and nobody changed are updated on the next run, and a second run changes nothing. `install.py --check` fails in CI when the installed kit is out of date.
+
+### Show it
+
+After a real install the installer prints a badge for your README, and `/android-clean-architecture:setup` offers to add it. It is never added without asking. To get it again:
+
+```bash
+python3 path/to/kit/tools/install.py --badge
+```
+
+[![Clean Architecture: AI-guarded](https://img.shields.io/badge/Clean_Architecture-AI--guarded-7F52FF)](https://github.com/Deiivid/Android-Clean-Architecture-Sample)
+
+```markdown
+[![Clean Architecture: AI-guarded](https://img.shields.io/badge/Clean_Architecture-AI--guarded-7F52FF)](https://github.com/Deiivid/Android-Clean-Architecture-Sample)
+```
 
 ## How it works
 
