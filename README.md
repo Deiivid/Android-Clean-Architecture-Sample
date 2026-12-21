@@ -1,8 +1,9 @@
 <div align="center">
 
-# Android Clean Architecture
-
-**Clean Architecture your AI agent respects, for Android and Kotlin Multiplatform.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+  <img src="docs/images/banner-light.svg" width="100%" alt="Android Clean Architecture: layer rules your AI agent can't break, checked on every edit. Presentation and data depend on domain; domain importing data is blocked.">
+</picture>
 
 One command gives any project layer rules checked from the imports, a check after every edit Claude makes,
 and skills to add a feature end to end and verify it on a device. The Rick and Morty app below is the proof.
@@ -10,8 +11,9 @@ and skills to add a feature end to end and verify it on a device. The Rick and M
 [![Mobile CI](https://github.com/Deiivid/Android-Clean-Architecture-Sample/actions/workflows/ci.yml/badge.svg)](https://github.com/Deiivid/Android-Clean-Architecture-Sample/actions/workflows/ci.yml)
 ![Android and iOS](https://img.shields.io/badge/Android_·_iOS-Kotlin_Multiplatform-7F52FF?logo=kotlin&logoColor=white)
 ![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-D97757)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[Install](#install) · [What you get](#what-you-get) · [How it works](#how-it-works) · [Demo app](#the-demo-app) · [Architecture](#architecture) · [Build](#build-with-the-kotlin-toolchain) · [Quality](#quality-gates)
+**[Install](#install)** · [What you get](#what-you-get) · [How it works](#how-it-works) · [Demo app](#the-demo-app) · [Architecture](#architecture) · [Quality](#quality-gates)
 
 <img src="docs/images/favourites-demo.gif" width="300" alt="Android emulator: the user opens Rick Sanchez's detail, taps the heart to add him to favourites, goes back, and the characters list shows a heart next to his name.">
 
@@ -19,21 +21,30 @@ and skills to add a feature end to end and verify it on a device. The Rick and M
 
 </div>
 
-> [!NOTE]
-> The demo app builds with JetBrains' Kotlin Toolchain (Alpha), which Android Studio cannot open yet: use the `./kotlin` wrapper. The kit itself installs in Gradle projects too.
-
 ## Install
 
-**Claude Code**, as a plugin (skills and the edit hook stay in the plugin):
+### Claude Code
+
+The skills and the edit hook stay in the plugin; your project only gets the rules and the tools.
+
+**1.** Add the marketplace and install the plugin:
 
 ```bash
 claude plugin marketplace add Deiivid/Android-Clean-Architecture-Sample
 claude plugin install android-clean-architecture@android-clean-architecture
 ```
 
-Then, inside your project, run `/android-clean-architecture:setup`. It previews what it found and writes the files.
+**2.** Inside your project, run:
 
-**Codex, Cursor or any other agent**, or without the plugin (Python 3.9+, no dependencies):
+```text
+/android-clean-architecture:setup
+```
+
+It shows what it found (build, layers, packages, commands) and writes the files once you agree.
+
+### Codex, Cursor or any other agent
+
+Python 3.9+, no dependencies. Preview first, then write:
 
 ```bash
 git clone --depth 1 https://github.com/Deiivid/Android-Clean-Architecture-Sample.git /tmp/clean-kit
@@ -60,6 +71,11 @@ Existing files are never overwritten: the kit's version goes to `.clean-architec
 
 ## How it works
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/edit-loop-dark.svg">
+  <img src="docs/images/edit-loop-light.svg" width="100%" alt="1. Claude edits a Kotlin file. 2. The hook reads its imports. 3. It reports that domain must not import data. 4. Claude fixes it before going on.">
+</picture>
+
 The rules are checked from the import lines, not from the build, so the check is the same for Gradle, the Kotlin Toolchain, CI and an editor hook. When Claude writes an import that crosses a layer, the hook answers straight away:
 
 ```text
@@ -82,6 +98,11 @@ python3 .clean-architecture/check_layers.py
 4. `verify-on-device` drove the emulator with `device.py`: open Rick Sanchez, read "Add to favourites", tap it, read "Remove from favourites", go back, find the "Favourite" mark only on his card, remove it, then repeat page 1 with the network off and back on. The [report](verification/2026-12-20-favourites.md) has every screenshot.
 
 ## The demo app
+
+A Rick and Morty catalog for Android and iOS with shared Compose UI. It is the kit's test bed: every rule above runs on it in CI.
+
+> [!NOTE]
+> The demo builds with JetBrains' Kotlin Toolchain (Alpha), which Android Studio cannot open yet: use the `./kotlin` wrapper. The kit itself installs in Gradle projects too.
 
 ### Screens
 
@@ -121,7 +142,8 @@ The Android and iOS apps render these same shared screens and consume the three 
   Characters · Locations · Episodes · All detail screens
 </p>
 
-## Why this repository exists
+<details>
+<summary><strong>Why this repository exists</strong></summary>
 
 This project is intentionally small enough to understand and structured enough to scale. It demonstrates the decisions that usually matter when a mobile codebase grows:
 
@@ -140,6 +162,8 @@ This project is intentionally small enough to understand and structured enough t
 - Android and iOS simulator tests, Detekt, ktlint, Android Lint and both host builds on every push, from one script shared by CI and local runs.
 - A Gradle-free build with JetBrains' [Kotlin Toolchain](https://kotlin-toolchain.org/): declarative `module.yaml` files, shared templates and small local build plugins.
 - Design, testing and AI-agent instructions versioned with the code.
+
+</details>
 
 ## Architecture
 
@@ -167,7 +191,7 @@ UI event → ViewModel → Use case → Repository contract → Repository imple
 
 Every feature handles initial loading, content, empty results, initial errors, incremental loading and retry without moving business logic into Composables.
 
-## Modules
+### Modules
 
 | Module | Responsibility | Key dependencies |
 |---|---|---|
@@ -178,7 +202,7 @@ Every feature handles initial loading, content, empty results, initial errors, i
 | `domain` | Framework-free models, repository contracts and use cases | None |
 | `data` | Ktor service, DTOs, mappers, repositories and platform HTTP engines | Domain |
 
-### Backend coverage
+#### Backend coverage
 
 | Resource | Endpoint | Behavior |
 |---|---|---|
@@ -188,7 +212,8 @@ Every feature handles initial loading, content, empty results, initial errors, i
 
 Failures cross the data boundary as `CatalogResult<Page<T>, CatalogError>`. Connectivity, HTTP, serialization and unexpected failures are finite domain values; coroutine cancellation is rethrown. Presentation receives typed errors, never raw exceptions, and never silently converts a failure into an empty list.
 
-## Build with the Kotlin Toolchain
+<details>
+<summary><strong>Build with the Kotlin Toolchain: project layout and everyday commands</strong></summary>
 
 The project has no Gradle files. It builds with JetBrains' [Kotlin Toolchain](https://kotlin-toolchain.org/) (Alpha) through the committed `./kotlin` wrapper, which downloads the toolchain, a JDK and the Android SDK on first use.
 
@@ -229,7 +254,10 @@ Everyday commands:
 | `./kotlin package -m app` | Builds the release bundle (AAB) with R8 |
 | `./kotlin show modules` / `./kotlin show settings -m <module>` | Lists the modules / shows a module's effective settings |
 
-## Technology
+</details>
+
+<details>
+<summary><strong>Technology and versions</strong></summary>
 
 | Area | Selection |
 |---|---|
@@ -244,6 +272,8 @@ Everyday commands:
 | Build | [Kotlin Toolchain](https://kotlin-toolchain.org/) 0.15 (Alpha) with module templates and local build plugins, Android minSdk 30 and targetSdk 36, Xcode |
 
 Release builds are minified with R8 by default; the Android app is compiled against the toolchain's SDK 37, which Compose 1.13 requires, and still targets SDK 36.
+
+</details>
 
 ## Getting started
 
@@ -268,7 +298,8 @@ The public API requires no credentials.
 - Android: `./kotlin run -m app` installs and starts the app on a device or emulator running Android 11 or newer.
 - iOS: `./kotlin run -m iosApp`, or open `iosApp/module.xcodeproj` in Xcode, choose an iPhone simulator and run the `app` scheme.
 
-## Configuration and secrets
+<details>
+<summary><strong>Configuration and secrets</strong></summary>
 
 The repository includes a complete, inspectable example of mobile configuration handling. Four optional credential values are added by the shared Ktor client, omitted when blank and redacted from HTTP logs:
 
@@ -301,6 +332,8 @@ Three commands of the local `catalog-config` build plugin demonstrate the full w
 ```
 
 This prevents accidental source-control exposure; it does not make values embedded in an APK or iOS app truly secret. Long-lived credentials belong on a trusted backend. The complete contract, CI mapping and threat boundary are documented in [`docs/SECRETS.md`](docs/SECRETS.md).
+
+</details>
 
 ## Quality gates
 
