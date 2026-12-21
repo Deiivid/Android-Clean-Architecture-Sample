@@ -220,5 +220,23 @@ class InstallTest(InstallCase):
         self.assertIn("No domain/data/presentation layers found", result.stdout)
 
 
+    def test_badge_is_offered_after_a_real_install_with_layers_only(self):
+        badge = "img.shields.io/badge/Clean_Architecture-AI--guarded-7F52FF"
+        repo = "(https://github.com/Deiivid/Android-Clean-Architecture-Sample)"
+        self.toolchain_project()
+        self.assertNotIn(badge, self.install("--dry-run").stdout)
+        self.assertNotIn(badge, self.install("--check").stdout)
+        result = self.install()
+        self.assertIn(badge, result.stdout)
+        self.assertIn(repo, result.stdout)
+        self.assertNotIn(badge, (self.root / "AGENTS.md").read_text())
+        self.assertFalse((self.root / "README.md").exists())
+
+    def test_badge_flag_prints_only_the_markdown(self):
+        result = subprocess.run([sys.executable, str(INSTALL), "--badge"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(len(result.stdout.strip().splitlines()), 1)
+        self.assertTrue(result.stdout.startswith("[![Clean Architecture: AI-guarded]("))
+
 if __name__ == "__main__":
     unittest.main()

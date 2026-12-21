@@ -31,6 +31,8 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[1]
 VERSION = (KIT / "VERSION").read_text().strip()
+BADGE = ("[![Clean Architecture: AI-guarded](https://img.shields.io/badge/Clean_Architecture-AI--guarded-7F52FF)]"
+         "(https://github.com/Deiivid/Android-Clean-Architecture-Sample)")
 STATE_DIR = ".clean-architecture"
 MANIFEST = f"{STATE_DIR}/manifest.json"
 PLUGIN = "android-clean-architecture"
@@ -328,7 +330,11 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="show what would change and write nothing")
     mode.add_argument("--check", action="store_true", help="write nothing; exit 1 if a kit file is missing or stale")
+    mode.add_argument("--badge", action="store_true", help="print the README badge in Markdown and exit")
     args = parser.parse_args(argv)
+    if args.badge:
+        print(BADGE)
+        return 0
     args.dry_run = args.dry_run or args.check
     root = Path(args.project)
     if not root.is_dir():
@@ -353,6 +359,8 @@ def main(argv=None):
         print("\nSome files already existed and were left as they are. Merge the proposals you want by hand.")
     if facts["layers"]:
         print("\nNext: run `python3 .clean-architecture/check_layers.py` and add it to your CI.")
+        if not args.dry_run:
+            print(f"\nOptional badge for your README:\n{BADGE}")
     else:
         print("\nNo domain/data/presentation layers found: create them and run the installer again.")
     return 0
