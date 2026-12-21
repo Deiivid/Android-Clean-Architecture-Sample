@@ -332,3 +332,7 @@ Engineering decisions are kept next to the implementation:
 This reference focuses on KMP modular architecture, shared mobile UI, remote catalogs, typed failures, pagination, route navigation, accessible Compose UI, configuration and testability. It does not claim offline persistence, search/filtering, user authentication, deep-link restoration of catalog details or production credential storage.
 
 Data is provided by the [Rick and Morty API](https://rickandmortyapi.com/). This educational project is not affiliated with the API or the television series.
+
+## License
+
+[MIT](LICENSE). The kit's files copied into your project are MIT too.
