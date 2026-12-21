@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Android Lint configuration shared by every module: all checks on, warnings fail the build.
+  Runs inside ./kotlin check (task "lint"). Accepted debt: config/lint-baseline/<module>-baseline.xml.
+  Every exclusion below says why it is safe. Do not add one without a reason.
+-->
+<lint checkAllWarnings="true" warningsAsErrors="true">
+    <!-- The Kotlin Toolchain injects versionCode and versionName from app/module.yaml when it merges the manifest. -->
+    <issue id="MissingVersion" severity="ignore" />
+</lint>

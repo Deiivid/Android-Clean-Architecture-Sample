@@ -15,3 +15,6 @@ build/
 *.xcuserstate
 xcuserdata/
 DerivedData/
+
+# Clean Architecture kit: proposals for files that already existed
+.clean-architecture/proposed/

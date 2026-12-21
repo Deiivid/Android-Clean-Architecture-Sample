@@ -5,7 +5,7 @@ Software Design Document. This is the source of truth for product behavior and a
 | Field | Value |
 |---|---|
 | Status | Implemented |
-| Version | 1.6 |
+| Version | 1.9 |
 | Platforms | Android API 30–36; iOS/iPadOS 15+ |
 | Backend | Rick and Morty REST API |
 | Owner | Repository maintainers |
@@ -42,6 +42,9 @@ Provide a backend-driven Compose catalog for every public Rick and Morty resourc
 - `FR-016` — Location detail renders every artwork edge to edge with high-quality filtering and prefers a dedicated portrait asset when one is available.
 - `FR-017` — Android and iOS render the same Compose UI, navigation, presentation state, domain rules, repositories, network contract and resources from shared Kotlin source.
 - `FR-018` — Each platform host contains only lifecycle/bootstrap code and the platform HTTP engine; no product behavior is duplicated.
+- `FR-019` — Recovering from a failure never shows an item twice and never starts a second page-1 request while one is running.
+- `FR-020` — The layer rules are executable: a build-independent check reads every import and fails when a layer imports what it must not, so people and AI agents get the same answer locally, in CI and in editor hooks.
+- `FR-021` — A character can be marked as a favourite from its detail screen, and the characters list shows which ones are favourites. Favourites last while the app runs; they are not stored on the device.
 
 ## Design
 
@@ -81,7 +84,7 @@ This prevents accidental source-control exposure only. Long-lived private creden
 - `AC-010` — Connectivity, HTTP, serialization and unexpected failures map to typed domain errors; coroutine cancellation is never converted into a failure value.
 - `AC-011` — Bottom-navigation selection follows the active route and restores destination state after switching tabs or returning from detail.
 - `AC-012` — TalkBack can identify each catalog item as one coherent unit and receives loading/error state announcements.
-- `AC-013` — The quality gate runs Android and iOS unit tests, Detekt, ktlint, the Android debug build, the iOS app build and an unsigned iOS simulator build with Xcode.
+- `AC-013` — The quality gate runs Android and iOS unit tests, Detekt, ktlint, Android Lint, the Android debug build, the iOS app build and an unsigned iOS simulator build with Xcode. `scripts/ci.sh` is the single entry point, used both locally and by CI, and it also passes from a clean copy of the repository.
 - `AC-014` — Character, location and episode lists have no manual load-more action; reaching the list threshold triggers one idempotent next-page request.
 - `AC-015` — Location detail shows name, type, dimension, resident count and identifier; episode detail shows name, code, air date, character count and identifier.
 - `AC-016` — Each of the 126 backend locations resolves to its own themed artwork, and the locations header marker floats vertically without moving the surrounding content.
@@ -95,6 +98,10 @@ This prevents accidental source-control exposure only. Long-lived private creden
 - `AC-024` — Koin provides every dependency by constructor; a test proves no constructor dependency is missing and every screen ViewModel can be created.
 - `AC-025` — Every JVM and Android compilation uses JDK 17 and emits Java 17 bytecode, whatever JDK runs the build. The JDK and Android SDK levels are declared once, in `templates/common.module-template.yaml`.
 - `AC-026` — The project builds with the Kotlin Toolchain through the committed `./kotlin` wrapper and contains no Gradle build files.
+- `AC-027` — After a page-N failure, the retried page is appended so that each item id appears once, even when the backend returns items already shown. Repeated retry taps after an initial error request page 1 once.
+- `AC-028` — `.clean-architecture/check_layers.py` fails with file, line, rule and the reason when `presentation` imports `data`, `domain` imports `data`, `presentation`, Android, AndroidX, Ktor, Koin, Compose or Coil, or `data` imports `presentation` or UI frameworks. A configuration mistake (unknown layer, missing path, layer without sources) fails instead of passing silently. The rules live in `.clean-architecture/layers.json` and the check runs in `scripts/ci.sh`.
+- `AC-029` — On a character detail, the favourite button reads "Add to favourites"; tapping it switches it to "Remove from favourites" and that character's card in the list shows a favourite mark described as "Favourite". Tapping again removes both. Other characters are unaffected.
+- `AC-030` — Favourites are kept in memory for the session: every screen reads the same repository, nothing is written to disk, and an empty set is the starting state.
 
 ## Non-functional requirements
 
@@ -102,14 +109,14 @@ This prevents accidental source-control exposure only. Long-lived private creden
 - Domain/model remain platform-free and unit-testable on Android host and Kotlin/Native.
 - Dependency versions are centralized and stable.
 - CI runs Android unit tests, static analysis, formatting and the debug build on Linux, plus iOS tests and the app build on macOS, with read-only repository permissions.
-- Static analysis and formatting are executable locally and in CI as `./kotlin check`.
-- The Kotlin Toolchain has no coverage, Android Lint or device-test support yet, so those gates are paused; accessibility and coverage rely on review and manual checks until they return.
+- Layer rules are checked from the import lines, independently of the build, with Python 3 and its standard library only.
+- Static analysis, formatting and Android Lint are executable locally and in CI as `./kotlin check`. New Lint issues fail the build; accepted debt lives in `config/lint-baseline/` and every exclusion in `config/lint.xml` is justified.
+- The Kotlin Toolchain has no coverage or device-test support yet, so those gates are paused; accessibility and coverage rely on review, the per-module gap list in the TDD and manual checks until they return.
 
 ## Definition of done
 
 1. Changed behavior has updated `FR-*`/`AC-*` entries.
 2. The TDD maps affected acceptance criteria to automated or explicit manual evidence.
 3. No forbidden module dependency or credential exposure is introduced.
-4. `./kotlin build`, `./kotlin test` and `./kotlin check --skip tests` pass.
-5. `./kotlin test -p iosSimulatorArm64` passes on macOS.
-6. The unsigned `iosApp` arm64 simulator build passes with `xcodebuild`.
+4. `scripts/ci.sh` passes: layer rules, Android tests, Detekt, ktlint, Android Lint and the debug app, plus, on macOS, iOS simulator tests and the unsigned `iosApp` build.
+5. Before a release, or after a build change, `scripts/verify-clean-copy.sh` passes.

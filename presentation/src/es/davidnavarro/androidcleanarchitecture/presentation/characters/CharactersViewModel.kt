@@ -17,7 +17,10 @@ class CharactersViewModel(private val getCharacters: GetCharactersUseCase) : Vie
         loadCharacters()
     }
 
-    fun retry() = loadCharacters()
+    /** Retries page one after an initial error. Taps while it is loading are ignored. */
+    fun retry() {
+        if (_uiState.value is CharactersUiState.Error) loadCharacters()
+    }
 
     fun loadNextPage() {
         val current = _uiState.value as? CharactersUiState.Content ?: return
@@ -29,7 +32,8 @@ class CharactersViewModel(private val getCharacters: GetCharactersUseCase) : Vie
                 is CatalogResult.Success -> {
                     val nextPage = result.value
                     current.copy(
-                        characters = current.characters + nextPage.items,
+                        // The backend can shift between pages: never show an item twice.
+                        characters = (current.characters + nextPage.items).distinctBy { it.id },
                         page = nextPage.number,
                         totalPages = nextPage.totalPages,
                         totalCharacters = nextPage.totalItems,
@@ -46,8 +50,8 @@ class CharactersViewModel(private val getCharacters: GetCharactersUseCase) : Vie
     }
 
     private fun loadCharacters() {
+        _uiState.value = CharactersUiState.Loading
         viewModelScope.launch {
-            _uiState.value = CharactersUiState.Loading
             _uiState.value = when (val result = getCharacters(page = 1)) {
                 is CatalogResult.Success -> {
                     val page = result.value

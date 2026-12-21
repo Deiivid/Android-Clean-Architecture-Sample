@@ -38,17 +38,10 @@ jobs:
           key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml') }}
           restore-keys: kotlin-toolchain-${{ runner.os }}-
 
-      - name: Report configuration sources
-        run: ./kotlin do secretsStatus
-
-      - name: Android tests
-        run: ./kotlin test -p android
-
-      - name: Detekt and ktlint
-        run: ./kotlin check --skip tests
-
-      - name: Android debug build
-        run: ./kotlin build -m app
+      # Same gate as `scripts/ci.sh android` locally: layer rules, tests, Detekt, ktlint, Android Lint and the debug app.
+      # Android Lint reads the runner's preinstalled SDK through ANDROID_HOME.
+      - name: Android quality gate
+        run: scripts/ci.sh android
 
   ios:
     runs-on: macos-latest
@@ -67,12 +60,6 @@ jobs:
           key: kotlin-toolchain-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml') }}
           restore-keys: kotlin-toolchain-${{ runner.os }}-
 
-      - name: iOS simulator tests
-        run: ./kotlin test -p iosSimulatorArm64
-
-      - name: Build unsigned iOS simulator app
-        run: >-
-          xcodebuild -project iosApp/module.xcodeproj -scheme app
-          -configuration Debug -sdk iphonesimulator
-          -destination 'generic/platform=iOS Simulator'
-          CODE_SIGNING_ALLOWED=NO build
+      # Same gate as `scripts/ci.sh ios` locally.
+      - name: iOS quality gate
+        run: scripts/ci.sh ios

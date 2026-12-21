@@ -28,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
@@ -57,24 +58,35 @@ import org.jetbrains.compose.resources.stringResource
 fun CharactersRoute(
     viewModel: CharactersViewModel,
     onCharacterClick: (Character) -> Unit,
+    favoriteIds: Set<Int> = emptySet(),
     scrollToTopRequest: Int = 0
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     CharactersScreen(
         uiState = uiState,
-        onRetry = viewModel::retry,
-        onLoadMore = viewModel::loadNextPage,
-        onCharacterClick = onCharacterClick,
+        favoriteIds = favoriteIds,
+        actions = CharactersActions(
+            onRetry = viewModel::retry,
+            onLoadMore = viewModel::loadNextPage,
+            onCharacterClick = onCharacterClick
+        ),
         scrollToTopRequest = scrollToTopRequest
     )
 }
 
+/** What the characters list can ask its host to do. */
+@Immutable
+data class CharactersActions(
+    val onRetry: () -> Unit = {},
+    val onLoadMore: () -> Unit = {},
+    val onCharacterClick: (Character) -> Unit = {}
+)
+
 @Composable
 fun CharactersScreen(
     uiState: CharactersUiState,
-    onRetry: () -> Unit,
-    onLoadMore: () -> Unit,
-    onCharacterClick: (Character) -> Unit,
+    actions: CharactersActions,
+    favoriteIds: Set<Int> = emptySet(),
     scrollToTopRequest: Int = 0
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -93,13 +105,13 @@ fun CharactersScreen(
                     padding = padding,
                     message = characterErrorMessage(uiState.error),
                     retryLabel = stringResource(Res.string.characters_retry),
-                    onRetry = onRetry
+                    onRetry = actions.onRetry
                 )
                 is CharactersUiState.Content -> CharacterList(
                     state = uiState,
+                    favoriteIds = favoriteIds,
                     contentPadding = padding,
-                    onLoadMore = onLoadMore,
-                    onCharacterClick = onCharacterClick,
+                    actions = actions,
                     scrollToTopRequest = scrollToTopRequest
                 )
             }
@@ -110,9 +122,9 @@ fun CharactersScreen(
 @Composable
 private fun CharacterList(
     state: CharactersUiState.Content,
+    favoriteIds: Set<Int>,
     contentPadding: PaddingValues,
-    onLoadMore: () -> Unit,
-    onCharacterClick: (Character) -> Unit,
+    actions: CharactersActions,
     scrollToTopRequest: Int
 ) {
     val listState = rememberLazyListState()
@@ -127,7 +139,7 @@ private fun CharacterList(
         }
             .distinctUntilChanged()
             .filter { it && state.canLoadMore && !state.isLoadingMore && !state.loadMoreFailed }
-            .collect { onLoadMore() }
+            .collect { actions.onLoadMore() }
     }
     LazyColumn(
         state = listState,
@@ -155,12 +167,13 @@ private fun CharacterList(
         items(items = state.characters, key = Character::id) { character ->
             CharacterCard(
                 character = character,
-                onClick = { onCharacterClick(character) }
+                isFavorite = character.id in favoriteIds,
+                onClick = { actions.onCharacterClick(character) }
             )
         }
         if (state.isLoadingMore || state.loadMoreFailed) {
             item(key = "pagination") {
-                PaginationContent(state = state, onLoadMore = onLoadMore)
+                PaginationContent(state = state, onLoadMore = actions.onLoadMore)
             }
         }
     }

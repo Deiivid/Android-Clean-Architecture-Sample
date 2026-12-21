@@ -17,7 +17,10 @@ class LocationsViewModel(private val getLocations: GetLocationsUseCase) : ViewMo
         loadLocations()
     }
 
-    fun retry() = loadLocations()
+    /** Retries page one after an initial error. Taps while it is loading are ignored. */
+    fun retry() {
+        if (_uiState.value is LocationsUiState.Error) loadLocations()
+    }
 
     fun loadNextPage() {
         val current = _uiState.value as? LocationsUiState.Content ?: return
@@ -29,7 +32,8 @@ class LocationsViewModel(private val getLocations: GetLocationsUseCase) : ViewMo
                 is CatalogResult.Success -> {
                     val nextPage = result.value
                     current.copy(
-                        locations = current.locations + nextPage.items,
+                        // The backend can shift between pages: never show an item twice.
+                        locations = (current.locations + nextPage.items).distinctBy { it.id },
                         page = nextPage.number,
                         totalPages = nextPage.totalPages,
                         totalLocations = nextPage.totalItems,
@@ -46,8 +50,8 @@ class LocationsViewModel(private val getLocations: GetLocationsUseCase) : ViewMo
     }
 
     private fun loadLocations() {
+        _uiState.value = LocationsUiState.Loading
         viewModelScope.launch {
-            _uiState.value = LocationsUiState.Loading
             _uiState.value = when (val result = getLocations(page = 1)) {
                 is CatalogResult.Success -> {
                     val page = result.value

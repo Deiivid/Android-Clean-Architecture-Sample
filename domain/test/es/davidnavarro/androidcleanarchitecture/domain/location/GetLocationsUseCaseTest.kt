@@ -19,6 +19,14 @@ class GetLocationsUseCaseTest {
         assertEquals(2, repository.requestedPage)
     }
 
+    @Test
+    fun `returns repository error unchanged`() = runTest {
+        val expected = CatalogError.Connectivity
+        val result = GetLocationsUseCase(FakeLocationRepository(CatalogResult.Failure(expected)))(page = 1)
+
+        assertEquals(CatalogResult.Failure(expected), result)
+    }
+
     private class FakeLocationRepository(private val result: CatalogResult<Page<Location>, CatalogError>) :
         LocationRepository {
         var requestedPage: Int? = null

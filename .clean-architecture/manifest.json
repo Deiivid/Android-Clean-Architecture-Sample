@@ -1,0 +1,13 @@
+{
+  "version": "0.1.0",
+  "files": {
+    ".claude/settings.json": "6351547489ffaeed13e14cc12ddd70a917a53cdd90cb3e861d416ee69a2278cc",
+    ".claude/skills/new-feature/SKILL.md": "55744246e91c4286a2dcef58f633dc8699bc180346c33cba4874e843cc2be4ea",
+    ".claude/skills/verify-on-device/SKILL.md": "8d4899fca813e534d658c164102d3ce9549d1479120f041787eb6361c379e008",
+    ".clean-architecture/check_layers.py": "ea71b8fd356bb7e305d7940d649fda3385986b053f6e934e38917ab0069cad06",
+    ".clean-architecture/device.py": "e1ee176d6b12db0c967b659ba3d39dcebffee53bc064601ac83a94e9fa50b3b1",
+    ".clean-architecture/hook_check.py": "3c931ea95b66bd3296815c69ce8442bcb7a315c6325c9b5622a4d6ceac865932",
+    ".clean-architecture/layers.json": "1ee86df9d95597479e2de6a822e1c882c5247134d9fca2a350ed2cdd9a2cadb0",
+    "CLAUDE.md": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49"
+  }
+}

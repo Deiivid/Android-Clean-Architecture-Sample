@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
@@ -27,6 +28,7 @@ import es.davidnavarro.androidcleanarchitecture.domain.model.Character
 import es.davidnavarro.androidcleanarchitecture.domain.model.Episode
 import es.davidnavarro.androidcleanarchitecture.domain.model.Location
 import es.davidnavarro.androidcleanarchitecture.presentation.characters.CharacterDetailScreen
+import es.davidnavarro.androidcleanarchitecture.presentation.characters.CharacterFavoritesViewModel
 import es.davidnavarro.androidcleanarchitecture.presentation.characters.CharactersRoute
 import es.davidnavarro.androidcleanarchitecture.presentation.characters.CharactersViewModel
 import es.davidnavarro.androidcleanarchitecture.presentation.episodes.EpisodeDetailScreen
@@ -259,8 +261,11 @@ private fun NavGraphBuilder.charactersGraph(
     ) {
         composable(CHARACTERS_LIST_ROUTE) {
             val charactersViewModel = koinViewModel<CharactersViewModel>()
+            val favoritesViewModel = koinViewModel<CharacterFavoritesViewModel>()
+            val favoriteIds by favoritesViewModel.favoriteIds.collectAsStateWithLifecycle()
             CharactersRoute(
                 viewModel = charactersViewModel,
+                favoriteIds = favoriteIds,
                 onCharacterClick = { character ->
                     onCharacterSelected(character)
                     navController.navigate(CHARACTER_DETAIL_ROUTE) {
@@ -272,8 +277,12 @@ private fun NavGraphBuilder.charactersGraph(
         }
         composable(CHARACTER_DETAIL_ROUTE) {
             if (selectedCharacter != null) {
+                val favoritesViewModel = koinViewModel<CharacterFavoritesViewModel>()
+                val favoriteIds by favoritesViewModel.favoriteIds.collectAsStateWithLifecycle()
                 CharacterDetailScreen(
                     character = selectedCharacter,
+                    isFavorite = selectedCharacter.id in favoriteIds,
+                    onToggleFavorite = { favoritesViewModel.toggle(selectedCharacter.id) },
                     onBack = navController::popBackStack
                 )
             } else {

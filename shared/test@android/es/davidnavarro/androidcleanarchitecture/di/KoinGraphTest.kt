@@ -3,6 +3,8 @@ package es.davidnavarro.androidcleanarchitecture.di
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.davidnavarro.androidcleanarchitecture.domain.character.CharacterRepository
+import es.davidnavarro.androidcleanarchitecture.domain.favorite.FavoriteCharactersRepository
+import es.davidnavarro.androidcleanarchitecture.presentation.characters.CharacterFavoritesViewModel
 import es.davidnavarro.androidcleanarchitecture.presentation.characters.CharactersViewModel
 import es.davidnavarro.androidcleanarchitecture.presentation.episodes.EpisodesViewModel
 import es.davidnavarro.androidcleanarchitecture.presentation.locations.LocationsViewModel
@@ -47,9 +49,12 @@ class KoinGraphTest {
             listOf<ViewModel>(
                 app.koin.get<CharactersViewModel>(),
                 app.koin.get<LocationsViewModel>(),
-                app.koin.get<EpisodesViewModel>()
+                app.koin.get<EpisodesViewModel>(),
+                app.koin.get<CharacterFavoritesViewModel>()
             ).forEach { it.viewModelScope.cancel() }
             assertSame(app.koin.get<CharacterRepository>(), app.koin.get<CharacterRepository>())
+            // AC-030: every screen reads the same favourites.
+            assertSame(app.koin.get<FavoriteCharactersRepository>(), app.koin.get<FavoriteCharactersRepository>())
         } finally {
             app.close()
         }

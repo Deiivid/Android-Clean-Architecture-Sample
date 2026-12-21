@@ -165,6 +165,51 @@ class CharactersViewModelTest {
         )
     }
 
+    @Test
+    fun `retrying a failed next page shows each item once`() = runViewModelTest {
+        // AC-027: the backend moved while the page failed, so the retried page repeats an item already shown.
+        val first = character()
+        val second = first.copy(id = 2, name = "Morty Smith")
+        val third = first.copy(id = 3)
+        val repository = repository(
+            1 to success(page(first, second, totalPages = 3, totalItems = 3)),
+            2 to CatalogResult.Failure(CatalogError.Connectivity),
+            2 to success(page(second, third, number = 2, totalPages = 3, totalItems = 3))
+        )
+        val viewModel = viewModel(repository)
+        runCurrent()
+        viewModel.loadNextPage()
+        runCurrent()
+
+        viewModel.loadNextPage()
+        runCurrent()
+
+        assertEquals(listOf(1, 2, 2), repository.requestedPages)
+        assertEquals(
+            CharactersUiState.Content(listOf(first, second, third), 2, 3, 3),
+            viewModel.uiState.value
+        )
+    }
+
+    @Test
+    fun `repeated retry taps after an initial error request page one once`() = runViewModelTest {
+        // AC-027: a second tap while page one is loading must not start another request.
+        val firstPage = page(character())
+        val repository = repository(
+            1 to CatalogResult.Failure(CatalogError.Connectivity),
+            1 to success(firstPage)
+        )
+        val viewModel = viewModel(repository)
+        runCurrent()
+
+        viewModel.retry()
+        viewModel.retry()
+        runCurrent()
+
+        assertEquals(listOf(1, 1), repository.requestedPages)
+        assertEquals(CharactersUiState.Content(firstPage.items, 1, 2, 2), viewModel.uiState.value)
+    }
+
     private fun viewModel(repository: CharacterRepository) = CharactersViewModel(GetCharactersUseCase(repository))
 
     private class FakeRepository(private val response: suspend (Int) -> CatalogResult<Page<Character>, CatalogError>) :

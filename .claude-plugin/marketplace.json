@@ -1,0 +1,12 @@
+{
+  "name": "android-clean-architecture",
+  "description": "Clean Architecture tooling for Android and Kotlin Multiplatform projects.",
+  "owner": { "name": "Deiivid", "url": "https://github.com/Deiivid" },
+  "plugins": [
+    {
+      "name": "android-clean-architecture",
+      "source": "./kit",
+      "description": "Layer rules from the imports, a check after every edit, and skills to add a feature and verify it on a device."
+    }
+  ]
+}
