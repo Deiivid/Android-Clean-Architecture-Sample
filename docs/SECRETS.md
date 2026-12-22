@@ -1,9 +1,9 @@
 # Configuration and secrets on Android and iOS
 
-This project keeps development credentials out of source control. The local `catalog-config` build plugin (`build-plugins/catalog-config`) resolves environment variables first, then ignored `secrets.properties`. It generates a private Kotlin configuration object for the shared module, which maps values to typed data-layer configuration used by both mobile clients.
+This project keeps development credentials out of source control. Gradle resolves environment variables first, then Gradle properties, then ignored `secrets.properties`. It generates a private Kotlin configuration object for the shared module, which maps values to typed data-layer configuration used by both mobile clients.
 
 ```text
-CI environment / secrets.properties
+CI environment / Gradle properties / secrets.properties
         ↓
 GeneratedCatalogConfiguration
         ↓
@@ -19,33 +19,33 @@ OkHttp engine (Android) / Darwin engine (iOS)
 1. Copy `secrets.properties.example` to `secrets.properties`, or export the same names as environment variables.
 2. Fill only the values required by the target API.
 3. Never commit `secrets.properties`.
-4. Inspect sources safely with `./kotlin do secretsStatus`; values are never printed.
+4. Inspect sources safely with `./gradlew secretsStatus`; values are never printed.
 
-The public base URL resolves from `RICK_AND_MORTY_BASE_URL` as environment variable → safe public default.
+The public base URL resolves from `RICK_AND_MORTY_BASE_URL` as environment variable → Gradle property → safe public default.
 
 ## Configuration contract
 
 | Name | GitHub type | Local source | Required | Consumer |
 |---|---|---|---|---|
-| `RICK_AND_MORTY_BASE_URL` | Variable | Environment | No; public default | Ktor base URL |
-| `RICK_AND_MORTY_API_KEY` | Secret | Environment or `secrets.properties` | No | `X-Api-Key` |
-| `DEMO_CLIENT_ID` | Variable | Environment or `secrets.properties` | No | `X-Client-Id` |
-| `DEMO_TENANT_ID` | Variable | Environment or `secrets.properties` | No | `X-Tenant-Id` |
-| `DEMO_ACCESS_TOKEN` | Secret | Environment or `secrets.properties` | No | `Authorization: Bearer …` |
+| `RICK_AND_MORTY_BASE_URL` | Variable | Environment or Gradle property | No; public default | Ktor base URL |
+| `RICK_AND_MORTY_API_KEY` | Secret | Environment, Gradle property or `secrets.properties` | No | `X-Api-Key` |
+| `DEMO_CLIENT_ID` | Variable | Environment, Gradle property or `secrets.properties` | No | `X-Client-Id` |
+| `DEMO_TENANT_ID` | Variable | Environment, Gradle property or `secrets.properties` | No | `X-Tenant-Id` |
+| `DEMO_ACCESS_TOKEN` | Secret | Environment, Gradle property or `secrets.properties` | No | `Authorization: Bearer …` |
 
-Blank values are omitted. Ktor logging explicitly sanitizes every credential header. Generated configuration lives under `build/tasks/` and is never a source-controlled file. The generation task always reruns, so values never enter the toolchain's up-to-date state.
+Blank values are omitted. Ktor logging explicitly sanitizes every credential header. Generated configuration lives under `shared/build/` and is never a source-controlled file.
 
-## Commands
+## Gradle tasks
 
 ```bash
 # Show only configured/missing and the source; never values.
-./kotlin do secretsStatus
+./gradlew secretsStatus
 
 # Persist supported environment variables into ignored secrets.properties.
-./kotlin do importSecretsFromEnvironment
+./gradlew importSecretsFromEnvironment
 
 # Strict demo check; intentionally not attached to normal builds.
-./kotlin do verifyEnvironmentVariables
+./gradlew verifyEnvironmentVariables
 ```
 
 The import uses a temporary file, replacement move and owner-only permissions when the filesystem supports POSIX permissions.
