@@ -2,13 +2,13 @@
 # The same quality gate as GitHub Actions, runnable locally. CI calls this script, so they cannot drift apart.
 #
 #   scripts/ci.sh            Android gate, plus the iOS gate on macOS
-#   scripts/ci.sh android    Layer rules, Android tests, Detekt, ktlint, Android Lint and the debug app
+#   scripts/ci.sh android    Layer rules, Android tests, coverage, Detekt, ktlint, Android Lint and the debug app
 #   scripts/ci.sh ios        iOS simulator tests and the unsigned Xcode build (macOS only)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-# Android Lint needs the SDK. CI runners export ANDROID_HOME; locally fall back to Android Studio's default.
+# Gradle needs the Android SDK. CI runners export ANDROID_HOME; locally fall back to Android Studio's default.
 if [[ -z "${ANDROID_HOME:-}" && -z "${ANDROID_SDK_ROOT:-}" && ! -f local.properties ]]; then
   for candidate in "$HOME/Library/Android/sdk" "$HOME/Android/Sdk"; do
     if [[ -d "$candidate" ]]; then
@@ -26,13 +26,14 @@ android_gate() {
   python3 kit/tools/install.py . --check
   python3 .clean-architecture/check_layers.py
   step "Configuration sources (names only, never values)"
-  ./kotlin do secretsStatus
-  step "Android unit tests"
-  ./kotlin test -p android
+  ./gradlew secretsStatus
+  step "Android unit tests and coverage"
+  ./gradlew testAndroidHostTest :koverVerify
   step "Detekt, ktlint and Android Lint"
-  ./kotlin check --skip tests
-  step "Android debug app"
-  ./kotlin build -m app
+  ./gradlew detekt ktlintCheck :app:lintDebug lintAndroidMain
+  # The Compose UI tests need a device; compiling them here keeps them from going stale.
+  step "Android debug app and UI test compilation"
+  ./gradlew :app:assembleDebug :presentation:compileAndroidDeviceTest
 }
 
 ios_gate() {
@@ -40,10 +41,10 @@ ios_gate() {
     echo "The iOS gate needs macOS and Xcode." >&2
     return 1
   fi
-  step "iOS simulator tests"
-  ./kotlin test -p iosSimulatorArm64
+  step "iOS simulator tests and frameworks"
+  ./gradlew iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64 :shared:linkDebugFrameworkIosArm64
   step "Unsigned iOS simulator app"
-  xcodebuild -project iosApp/module.xcodeproj -scheme app -configuration Debug -sdk iphonesimulator \
+  xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphonesimulator \
     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet build
 }
 

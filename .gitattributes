@@ -1,3 +1,0 @@
-# Keep the Kotlin Toolchain wrappers runnable on every OS.
-kotlin text eol=lf
-*.bat text eol=crlf

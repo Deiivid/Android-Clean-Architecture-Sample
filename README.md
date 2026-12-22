@@ -117,7 +117,7 @@ python3 .clean-architecture/check_layers.py
 A Rick and Morty catalog for Android and iOS with shared Compose UI. It is the kit's test bed: every rule above runs on it in CI.
 
 > [!NOTE]
-> The demo builds with JetBrains' Kotlin Toolchain (Alpha), which Android Studio cannot open yet: use the `./kotlin` wrapper. The kit itself installs in Gradle projects too.
+> The demo builds with Gradle and opens in Android Studio. The kit also installs in Kotlin Toolchain projects.
 
 ### Screens
 
@@ -174,8 +174,8 @@ This project is intentionally small enough to understand and structured enough t
 - Spanish/English resource-backed copy, localized API values, large-text layouts and TalkBack semantics.
 - Ktor networking with OkHttp on Android and Darwin on iOS.
 - Environment-aware configuration without committing local credentials.
-- Android and iOS simulator tests, Detekt, ktlint, Android Lint and both host builds on every push, from one script shared by CI and local runs.
-- A Gradle-free build with JetBrains' [Kotlin Toolchain](https://kotlin-toolchain.org/): declarative `module.yaml` files, shared templates and small local build plugins.
+- Android and iOS simulator tests, Compose UI tests on a device, coverage, Detekt, ktlint, Android Lint and both host builds, with one gate script shared by CI and local runs.
+- A Gradle build with `build-logic` convention plugins that opens and runs in Android Studio.
 - Design, testing and AI-agent instructions versioned with the code.
 
 </details>
@@ -186,11 +186,11 @@ The dependency rule points inward. Domain code does not know Ktor, Compose, Andr
 
 ```mermaid
 flowchart LR
-    ANDROID["app<br/>Android host"] --> SHARED["shared<br/>composition root (Koin)"]
+    ANDROID[":app<br/>Android host"] --> SHARED[":shared<br/>composition root (Koin)"]
     IOS["iosApp<br/>SwiftUI host"] --> SHARED
-    SHARED --> PRESENTATION["presentation<br/>Compose UI + ViewModels"]
-    SHARED --> DATA["data<br/>repositories + Ktor"]
-    PRESENTATION --> DOMAIN["domain<br/>models + contracts + use cases"]
+    SHARED --> PRESENTATION[":presentation<br/>Compose UI + ViewModels"]
+    SHARED --> DATA[":data<br/>repositories + Ktor"]
+    PRESENTATION --> DOMAIN[":domain<br/>models + contracts + use cases"]
     DATA --> DOMAIN
     DATA -. "HTTP" .-> API["Rick and Morty API"]
 ```
@@ -210,12 +210,12 @@ Every feature handles initial loading, content, empty results, initial errors, i
 
 | Module | Responsibility | Key dependencies |
 |---|---|---|
-| `app` | Thin Android host, manifest and packaging | Shared |
-| `iosApp` | Thin SwiftUI/Xcode host | Shared, through the `KotlinModules` framework |
-| `shared` | Composition root: Koin modules, `initKoin()`, the host entry point and build configuration | Presentation, data, domain |
-| `presentation` | Characters, locations and episodes UI, ViewModels, UI state, navigation, theme, design tokens and resources | Domain |
-| `domain` | Framework-free models, repository contracts and use cases | None |
-| `data` | Ktor service, DTOs, mappers, repositories and platform HTTP engines | Domain |
+| `:app` | Thin Android host, manifest and packaging | Shared |
+| `iosApp` | Thin SwiftUI/Xcode host | Shared framework |
+| `:shared` | Composition root: Koin modules, `initKoin()`, the host entry point and build configuration | Presentation, data, domain |
+| `:presentation` | Characters, locations and episodes UI, ViewModels, UI state, navigation, theme, design tokens and resources | Domain |
+| `:domain` | Framework-free models, repository contracts and use cases | None |
+| `:data` | Ktor service, DTOs, mappers, repositories and platform HTTP engines | Domain |
 
 #### Backend coverage
 
@@ -228,46 +228,32 @@ Every feature handles initial loading, content, empty results, initial errors, i
 Failures cross the data boundary as `CatalogResult<Page<T>, CatalogError>`. Connectivity, HTTP, serialization and unexpected failures are finite domain values; coroutine cancellation is rethrown. Presentation receives typed errors, never raw exceptions, and never silently converts a failure into an empty list.
 
 <details>
-<summary><strong>Build with the Kotlin Toolchain: project layout and everyday commands</strong></summary>
-
-The project has no Gradle files. It builds with JetBrains' [Kotlin Toolchain](https://kotlin-toolchain.org/) (Alpha) through the committed `./kotlin` wrapper, which downloads the toolchain, a JDK and the Android SDK on first use.
+<summary><strong>Build with Gradle: project layout and everyday commands</strong></summary>
 
 ```text
 .
-├─ project.yaml                     # module list and local build plugins
-├─ libs.versions.toml               # dependency versions, used as $libs.<key>
-├─ kotlin, kotlin.bat               # wrappers (like gradlew)
-├─ templates/
-│  ├─ common.module-template.yaml   # JDK 17, minSdk 30, targetSdk 36, quality checks
-│  ╰─ kmp-library.module-template.yaml
-├─ build-plugins/
-│  ├─ catalog-config/               # generates the configuration from credentials
-│  ╰─ quality/                      # Detekt, ktlint and Android Lint as checks
-├─ config/                          # detekt.yml, lint.xml and Lint baselines
-├─ .clean-architecture/             # the kit installed in this repository: layer rules and tools
-├─ .claude-plugin/                  # Claude Code marketplace entry for kit/
-├─ kit/                             # the AI kit: installer, layer check, hook, device helper, skills, plugin
-├─ scripts/                         # ci.sh (the CI gate) and verify-clean-copy.sh
+├─ settings.gradle, build.gradle     # modules, Detekt and coverage
+├─ gradle/libs.versions.toml         # dependency versions and SDK levels
+├─ build-logic/                      # convention plugins: JDK, SDK levels, iOS targets, ktlint, Lint, Kover
+├─ config/                           # detekt.yml, lint.xml and Lint baselines
+├─ .clean-architecture/              # the kit installed in this repository: layer rules and tools
+├─ .claude-plugin/                   # Claude Code marketplace entry for kit/
+├─ kit/                              # the AI kit: installer, layer check, hook, device helper, skills, plugin
+├─ scripts/                          # ci.sh (the CI gate) and verify-clean-copy.sh
 ├─ domain/  data/  presentation/  shared/
-│  ├─ module.yaml                   # product type, dependencies, settings
-│  ├─ src/  src@android/  src@ios/  # common and platform code
-│  ╰─ test/  test@android/          # tests
-├─ app/                             # android/app: src/AndroidManifest.xml, res/
-╰─ iosApp/                          # ios/app: src/*.swift, module.xcodeproj
+│  ├─ build.gradle                   # plugins and dependencies
+│  ╰─ src/                           # commonMain, androidMain, iosMain, commonTest, androidHostTest...
+├─ app/                              # Android host
+╰─ iosApp/                           # iOS host: iosApp.xcodeproj
 ```
-
-Everyday commands:
 
 | Command | What it does |
 |---|---|
-| `./kotlin build` | Compiles every module for Android and iOS and builds both apps |
-| `./kotlin test` / `./kotlin test -p iosSimulatorArm64` | Runs the tests on Android / the iOS simulator |
-| `./kotlin check --skip tests` | Runs Detekt, ktlint and Android Lint |
+| `./gradlew :app:assembleDebug` / `:app:installDebug` | Builds / installs the Android app |
+| `./gradlew testAndroidHostTest` / `iosSimulatorArm64Test` | Runs the tests on Android / the iOS simulator |
+| `./gradlew :app:lintDebug lintAndroidMain detekt ktlintCheck` | Runs Android Lint, Detekt and ktlint |
+| `./gradlew ktlintFormat` | Applies ktlint's automatic fixes |
 | `scripts/ci.sh` | Runs the same gate as CI: tests, static analysis and both apps |
-| `./kotlin do ktlintFormat` | Applies ktlint's automatic fixes |
-| `./kotlin run -m app` / `./kotlin run -m iosApp` | Installs and starts the Android / iOS app |
-| `./kotlin package -m app` | Builds the release bundle (AAB) with R8 |
-| `./kotlin show modules` / `./kotlin show settings -m <module>` | Lists the modules / shows a module's effective settings |
 
 </details>
 
@@ -276,17 +262,17 @@ Everyday commands:
 
 | Area | Selection |
 |---|---|
-| Language and runtime | Kotlin 2.5.0, Java 17, Swift 5 |
-| UI and navigation | Compose Multiplatform 1.13.0, Material 3, Navigation Compose 2.9.2 |
+| Language and runtime | Kotlin 2.3.21, Java 17 (toolchain and Gradle daemon), Swift 5 |
+| UI and navigation | Compose Multiplatform 1.10.3, Material 3, Navigation Compose 2.9.2 |
 | State and concurrency | ViewModel, StateFlow, Coroutines 1.11.0 |
 | Composition | Koin 4.2.2 at the shared root, checked by `KoinGraphTest` |
 | Network | Ktor 3.4.3, kotlinx.serialization, OkHttp/Darwin engines |
 | Images | Coil 3.4.0 |
-| Testing | Kotlin Test, Turbine, Coroutines Test, Ktor MockEngine |
-| Quality | Detekt 1.23.8, ktlint 1.5.0 and Android Lint 32.5.3 as Kotlin Toolchain checks |
-| Build | [Kotlin Toolchain](https://kotlin-toolchain.org/) 0.15 (Alpha) with module templates and local build plugins, Android minSdk 30 and targetSdk 36, Xcode |
+| Testing | Kotlin Test, Turbine, Coroutines Test, Ktor MockEngine, Compose UI Test |
+| Quality | Android Lint, Detekt 1.23.8, KtLint Gradle 14.2.0, Kover 0.9.8 |
+| Build | AGP 9.0.0, Gradle 9.1.0 with `build-logic` convention plugins, Android SDK 30–36, Xcode |
 
-Release builds are minified with R8 by default; the Android app is compiled against the toolchain's SDK 37, which Compose 1.13 requires, and still targets SDK 36.
+The Android application remains a separate host, as required by the AGP Kotlin Multiplatform plugin. Shared libraries use `com.android.kotlin.multiplatform.library`, and versions are centralized in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
 </details>
 
@@ -294,10 +280,9 @@ Release builds are minified with R8 by default; the Android app is compiled agai
 
 ### Requirements
 
-- For the command line, `./kotlin` provisions the JDK and the Android SDK used to build.
-- Android Lint also needs an Android SDK with platform 36: `ANDROID_HOME`, `sdk.dir` in `local.properties`, or Android Studio's default location, which `scripts/ci.sh` finds by itself. GitHub's runners already have it.
-- IntelliJ IDEA 2026.2.3 or newer with the [Kotlin Toolchain plugin](https://plugins.jetbrains.com/plugin/31850-kotlin-toolchain) to edit and run it from an IDE.
-- Android Studio cannot open the project yet: it always tries to import it as a Gradle build and fails with "does not contain a Gradle build". Use the command line or IntelliJ IDEA with the Kotlin Toolchain and Android plugins.
+- Android Studio with support for Android Gradle Plugin 9.0.0.
+- JDK 17.
+- Android SDK 36.
 - macOS with Xcode for iOS builds.
 
 ### Build
@@ -305,13 +290,13 @@ Release builds are minified with R8 by default; the Android app is compiled agai
 ```bash
 git clone https://github.com/Deiivid/Android-Clean-Architecture-Sample.git
 cd Android-Clean-Architecture-Sample
-./kotlin build
+./gradlew :app:assembleDebug
 ```
 
 The public API requires no credentials.
 
-- Android: `./kotlin run -m app` installs and starts the app on a device or emulator running Android 11 or newer.
-- iOS: `./kotlin run -m iosApp`, or open `iosApp/module.xcodeproj` in Xcode, choose an iPhone simulator and run the `app` scheme.
+- Android: open the project in Android Studio and run `app` on Android 11 or newer.
+- iOS: open `iosApp/iosApp.xcodeproj`, choose an iPhone simulator and run `iosApp`.
 
 <details>
 <summary><strong>Configuration and secrets</strong></summary>
@@ -328,22 +313,22 @@ The repository includes a complete, inspectable example of mobile configuration 
 Credential resolution order:
 
 ```text
-Environment variable → ignored secrets.properties → empty
+Environment variable → Gradle property → ignored secrets.properties → empty
 ```
 
-`RICK_AND_MORTY_BASE_URL` follows environment variable → public fallback. Local setup is optional:
+`RICK_AND_MORTY_BASE_URL` follows environment variable → Gradle property → public fallback. Local setup is optional:
 
 ```bash
 cp secrets.properties.example secrets.properties
-./kotlin do secretsStatus
+./gradlew secretsStatus
 ```
 
-Three commands of the local `catalog-config` build plugin demonstrate the full workflow without printing values:
+Three dedicated Gradle tasks demonstrate the full workflow without printing values:
 
 ```bash
-./kotlin do secretsStatus                 # Show source and configured/missing status
-./kotlin do importSecretsFromEnvironment  # Persist environment values locally
-./kotlin do verifyEnvironmentVariables    # Strict optional credential check
+./gradlew secretsStatus                 # Show source and configured/missing status
+./gradlew importSecretsFromEnvironment  # Persist environment values locally
+./gradlew verifyEnvironmentVariables    # Strict optional credential check
 ```
 
 This prevents accidental source-control exposure; it does not make values embedded in an APK or iOS app truly secret. Long-lived credentials belong on a trusted backend. The complete contract, CI mapping and threat boundary are documented in [`docs/SECRETS.md`](docs/SECRETS.md).
@@ -356,18 +341,24 @@ One script is the gate, locally and in GitHub Actions:
 
 ```bash
 scripts/ci.sh                    # Android gate, plus the iOS gate on macOS
-scripts/ci.sh android            # layer rules, secretsStatus, Android tests, Detekt, ktlint, Android Lint, debug app
-scripts/ci.sh ios                # iOS simulator tests and the unsigned Xcode build
+scripts/ci.sh android            # layer rules, secretsStatus, Android tests, coverage, Detekt, ktlint, Android Lint, debug app
+scripts/ci.sh ios                # iOS simulator tests, frameworks and the unsigned Xcode build
 scripts/verify-clean-copy.sh     # the same gate from a fresh copy outside the working tree
 ```
 
 `python3 .clean-architecture/check_layers.py` fails when a layer imports what it must not, with the file, line and reason; the rules live in `.clean-architecture/layers.json`.
 
-`./kotlin do ktlintFormat` applies ktlint's automatic fixes. Android Lint fails on any new issue; accepted debt lives in `config/lint-baseline/` and every exclusion in `config/lint.xml` says why.
+`./gradlew ktlintFormat` applies ktlint's automatic fixes. Android Lint fails on any new issue; accepted debt lives in `config/lint-baseline/` and every exclusion in `config/lint.xml` says why.
 
-Portable tests run on Android and the iOS simulator. Coverage includes use-case delegation, complete DTO mapping, Ktor malformed/truncated responses, typed repository failures, cancellation propagation, credentials, save/restore round trips and every ViewModel transition for the three catalogs.
+Instrumented tests require a connected device or emulator and remain separate from the headless CI gate:
 
-Moving from Gradle to the Kotlin Toolchain removed two gates that have no equivalent yet: the Kover coverage threshold and the Compose UI tests that ran on a device or emulator (grouped semantics, live-region announcements and bottom-navigation adaptations). Accessibility now relies on manual checks until they can return, and the TDD lists the remaining coverage gaps by module. GitHub Actions runs `scripts/ci.sh android` on Linux and `scripts/ci.sh ios` on macOS on every push and pull request.
+The Compose UI tests need a connected device or emulator:
+
+```bash
+./gradlew :presentation:connectedAndroidDeviceTest
+```
+
+Kover enforces a 60% minimum over an explicit application-logic scope: domain, data mappers/repositories/credential headers, feature UI-state models and ViewModels. Generated code, resources, themes and Compose screen rendering are excluded; UI behavior is verified separately. GitHub Actions runs `scripts/ci.sh android` on Linux and `scripts/ci.sh ios` on macOS on every push to `main` and every pull request.
 
 Engineering decisions are kept next to the implementation:
 

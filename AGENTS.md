@@ -27,30 +27,30 @@ app ──> shared <── iosApp
 - `presentation` depends only on domain, never on data.
 - Dependencies are injected with Koin by constructor. Only `shared` knows both `data` and `presentation`.
 - `python3 .clean-architecture/check_layers.py` enforces these rules from the imports (`.clean-architecture/layers.json`). Run it after moving code between layers; if it fails, fix the import, do not loosen the rule.
-- The build uses the [Kotlin Toolchain](https://kotlin-toolchain.org/) (Alpha), not Gradle, through the committed `./kotlin` wrapper. `project.yaml` lists the modules and each module has a `module.yaml`.
-- Shared settings live in `templates/`: `common.module-template.yaml` sets JDK 17, `minSdk` 30, `targetSdk` 36 and the quality checks; `compileSdk` stays at the toolchain default that Compose needs. Do not repeat them in a module.
-- Module layout: `src/` (common), `src@android/`, `src@ios/`, `test/`, `test@android/`, and `composeResources/` for strings and images.
-- Local build plugins live in `build-plugins/`: `catalog-config` generates the catalog configuration from credentials, and `quality` runs Detekt, ktlint and Android Lint as checks.
+- The build uses Gradle through the committed `./gradlew` wrapper, so the project opens and runs in Android Studio.
+- Shared build setup lives in `build-logic` convention plugins: `sample.kmp.library` for the layers and `shared`, `sample.android.application` for `app`. They set the JDK 17 toolchain, Android SDK levels, iOS targets, host tests, ktlint, Android Lint and Kover. Versions and SDK levels come from `gradle/libs.versions.toml`.
+- Do not set `jvmTarget`, `compileOptions`, SDK levels or iOS targets in a module, and do not use `subprojects {}` or `allprojects {}`.
+- The Gradle daemon also runs on JDK 17 (`gradle/gradle-daemon-jvm.properties`); the foojay resolver downloads it when a machine lacks it.
 
 ## Global rules
 
 - Keep user-facing text in resources and UI state immutable.
 - Keep business logic outside activities and composables.
 - Never commit or log credential values. Values compiled into an APK or iOS app are extractable.
-- Add dependencies through `libs.versions.toml` and reference them as `$libs.<key>`; use stable, mutually compatible versions.
+- Add dependencies through `gradle/libs.versions.toml`; use stable, mutually compatible versions.
 - Update SDD acceptance criteria first for intentional behavior changes, then map them to tests in the TDD.
 - Preserve unrelated local changes and do not commit, push or alter Git history unless requested.
 
 ## Validation
 
-Use the narrowest useful command while iterating (`-m <module>`, `-p android`). Before handoff of cross-module changes run the CI gate, which is the same script GitHub Actions runs:
+Use the narrowest useful task while iterating (`./gradlew :<module>:testAndroidHostTest`). Before handoff of cross-module changes run the CI gate, which is the same script GitHub Actions runs:
 
 ```bash
-scripts/ci.sh        # Android tests, Detekt, ktlint, Android Lint, debug app; iOS tests and Xcode build on macOS
+scripts/ci.sh        # Android tests, coverage, Detekt, ktlint, Android Lint, debug app; iOS tests and Xcode build on macOS
 ```
 
-After a build or dependency change also run `scripts/verify-clean-copy.sh`, which repeats the gate from a fresh copy outside the working tree.
+After a build or dependency change also run `scripts/verify-clean-copy.sh`, which repeats the gate from a fresh copy outside the working tree. With a device or emulator connected, `./gradlew :presentation:connectedAndroidDeviceTest` runs the Compose UI tests.
 
-Fix style issues with `./kotlin do ktlintFormat`. New Android Lint issues must be fixed, not baselined; `./kotlin do lintBaseline -m <module>` is only for debt accepted on purpose. There is no coverage gate or emulator test task yet: the Kotlin Toolchain has no equivalent, so keep the TDD's coverage-gap list current.
+Fix style issues with `./gradlew ktlintFormat`. New Android Lint issues must be fixed, not baselined; `updateLintBaselineAndroidMain` (`updateLintBaselineDebug` in `app`) is only for debt accepted on purpose.
 
 Do not report a command as passing unless it actually ran.

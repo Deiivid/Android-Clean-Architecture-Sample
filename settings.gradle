@@ -1,0 +1,26 @@
+pluginManagement {
+    includeBuild('build-logic')
+    repositories {
+        gradlePluginPortal()
+        google()
+        mavenCentral()
+    }
+}
+plugins {
+    // Downloads JDK 17 when a machine does not have it, for the compilation and the Gradle daemon.
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "Android-Clean-Architecture-Sample"
+include ':app'
+include ':shared'
+include ':domain'
+include ':data'
+include ':presentation'
