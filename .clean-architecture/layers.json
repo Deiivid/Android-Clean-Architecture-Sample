@@ -25,6 +25,13 @@
       ]
     }
   },
+  "outside": [
+    "app",
+    "build-plugins/catalog-config",
+    "build-plugins/quality",
+    "iosApp",
+    "shared"
+  ],
   "rules": {
     "domain": {
       "forbidLayers": [
@@ -41,7 +48,13 @@
         "dagger.hilt",
         "org.jetbrains.compose",
         "coil3",
-        "coil"
+        "coil",
+        "java.net",
+        "java.sql",
+        "javax.net",
+        "platform",
+        "app.cash.sqldelight",
+        "com.google.firebase"
       ],
       "why": "domain is framework-free Kotlin: declare a model or a repository contract here and implement it in data."
     },
@@ -64,7 +77,10 @@
       "forbidPackages": [
         "io.ktor",
         "retrofit2",
-        "okhttp3"
+        "okhttp3",
+        "androidx.room",
+        "app.cash.sqldelight",
+        "java.sql"
       ],
       "why": "presentation talks to domain use cases only; dependency injection wires the data implementation."
     }

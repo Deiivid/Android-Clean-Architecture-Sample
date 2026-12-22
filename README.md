@@ -5,7 +5,7 @@
   <img src="docs/images/banner-light.svg" width="100%" alt="Android Clean Architecture: layer rules your AI agent can't break, checked on every edit. Presentation and data depend on domain; domain importing data is blocked.">
 </picture>
 
-One command gives any project layer rules checked from the imports, a check after every edit Claude makes,
+One command gives any project layer rules checked from the code and the module dependencies, hooks that hold Claude and Codex to them,
 and skills to add a feature end to end and verify it on a device. The Rick and Morty app below is the proof.
 
 [![Clean Architecture: AI-guarded](https://img.shields.io/badge/Clean_Architecture-AI--guarded-7F52FF)](https://github.com/Deiivid/Android-Clean-Architecture-Sample)
@@ -61,14 +61,15 @@ The installer reads `project.yaml` (Kotlin Toolchain) or `settings.gradle(.kts)`
 |---|---|
 | `AGENTS.md` | The layers, the dependency rule and your build's test, lint and build commands, for any agent |
 | `CLAUDE.md` | `@AGENTS.md`, so Claude Code reads the same rules |
-| `.clean-architecture/layers.json` | The layer rules, generated from your code: which layer may import which, and which frameworks `domain` must never see |
-| `.clean-architecture/check_layers.py` | Fails with file, line, rule and the fix when an import breaks a layer. Same answer locally, in CI and in the hook |
+| `.clean-architecture/layers.json` | The layer rules, generated from your code: which layer may import which, and which frameworks `domain` must never see and which modules have no layer on purpose |
+| `.clean-architecture/check_layers.py` | Fails with file, line, rule and the fix when an import, a fully qualified name, a package or a module dependency breaks a layer. Same answer locally, in CI and in the hooks |
 | `.clean-architecture/device.py` | Reads an Android screen as text, taps by label, cuts the network, takes screenshots and finds crashes, through adb |
 | `new-feature` skill | Domain, data, presentation, dependency injection and the mandatory tests, in that order, proven by the checks |
 | `verify-on-device` skill | Walks each acceptance criterion on a device or emulator, offline included, and writes a report with screenshots |
-| Edit hook | After every Kotlin or Java edit, checks that file and tells Claude what broke, so it fixes the import before going on |
+| Hooks for Claude Code and Codex | Check every edit, check the uncommitted files before the agent finishes (so what it wrote from the shell counts too) and protect the rules: Claude asks you before changing them, Codex is denied |
+| `.agents/skills/`, `.codex/hooks.json` | The same skills and hooks for Codex. Codex runs project hooks only after you trust them with `/hooks` |
 
-Existing files are never overwritten: the kit's version goes to `.clean-architecture/proposed/`. Files the kit wrote and nobody changed are updated on the next run, and a second run changes nothing. `install.py --check` fails in CI when the installed kit is out of date.
+Existing files are never overwritten: the kit's version goes to `.clean-architecture/proposed/`. Files the kit wrote and nobody changed are updated on the next run, and a second run changes nothing. `install.py --check` fails in CI when the installed kit is out of date, its scripts were changed by hand, the rules are looser than the kit's or the hooks are not connected.
 
 ### Show it
 
@@ -91,7 +92,7 @@ python3 path/to/kit/tools/install.py --badge
   <img src="docs/images/edit-loop-light.svg" width="100%" alt="1. Claude edits a Kotlin file. 2. The hook reads its imports. 3. It reports that domain must not import data. 4. Claude fixes it before going on.">
 </picture>
 
-The rules are checked from the import lines, not from the build, so the check is the same for Gradle, the Kotlin Toolchain, CI and an editor hook. When Claude writes an import that crosses a layer, the hook answers straight away:
+The rules are checked from the code and the module files, not from the build output, so the check is the same for Gradle, the Kotlin Toolchain, CI and an editor hook. When Claude writes an import that crosses a layer, the hook answers straight away:
 
 ```text
 This edit breaks the layer rules. Fix it before going on:
@@ -104,6 +105,10 @@ Run the same check yourself, or in CI next to your tests:
 python3 .clean-architecture/check_layers.py
 # Layer rules passed: 89 files checked.
 ```
+
+What it catches beyond a plain import: fully qualified names, code inside string templates, a file that declares another layer's package, `presentation` depending on `data` in `module.yaml` or `build.gradle(.kts)` (also through a module without a layer), and new modules nobody assigned to a layer.
+
+What it cannot see: reflection, and dependencies added by a Gradle convention plugin. Hooks are a guardrail, not a wall, so run the check in CI and make that CI job required on your main branch.
 
 ### What happened in that recording
 
@@ -361,7 +366,7 @@ scripts/ci.sh ios                # iOS simulator tests and the unsigned Xcode bu
 scripts/verify-clean-copy.sh     # the same gate from a fresh copy outside the working tree
 ```
 
-`python3 .clean-architecture/check_layers.py` fails when a layer imports what it must not, with the file, line and reason; the rules live in `.clean-architecture/layers.json`.
+`python3 .clean-architecture/check_layers.py` fails when a layer uses what it must not, with the file, line and reason; the rules live in `.clean-architecture/layers.json`.
 
 `./kotlin do ktlintFormat` applies ktlint's automatic fixes. Android Lint fails on any new issue; accepted debt lives in `config/lint-baseline/` and every exclusion in `config/lint.xml` says why.
 

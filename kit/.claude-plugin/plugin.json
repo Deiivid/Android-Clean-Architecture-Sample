@@ -1,8 +1,8 @@
 {
   "name": "android-clean-architecture",
   "displayName": "Android Clean Architecture",
-  "version": "0.2.0",
-  "description": "Clean Architecture your agent respects in Android and Kotlin Multiplatform projects: layer rules checked from the imports, a hook that catches violations as Claude edits, and skills to add a feature end to end and verify it on a device.",
+  "version": "0.3.0",
+  "description": "Clean Architecture your agent respects in Android and Kotlin Multiplatform projects: layer rules checked from the code and the module dependencies, hooks that catch violations and protect the rules, and skills to add a feature end to end and verify it on a device.",
   "author": {
     "name": "Deiivid",
     "url": "https://github.com/Deiivid"
