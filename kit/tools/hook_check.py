@@ -21,17 +21,44 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_layers  # noqa: E402
 
 STATE_DIR = ".clean-architecture"
-PROTECTED = re.compile(r"^(\.clean-architecture(/(?!proposed/).*)?|\.claude/settings(\.local)?\.json|\.codex/(hooks\.json|config\.toml))$")
+# In any letter case: macOS and Windows open the same file for .Claude/Settings.json.
+PROTECTED = re.compile(r"^(\.clean-architecture(/(?!proposed/).*)?|\.claude/settings(\.local)?\.json|\.codex/(hooks\.json|config\.toml))$", re.IGNORECASE)
 PROTECTED_WORD = r"[^\s;|&<>]*(?:\.clean-architecture(?!/proposed)|\.claude/settings[\w.]*json|\.codex/(?:hooks\.json|config\.toml))"
 SHELL_WRITE = re.compile(
     r">\s*" + PROTECTED_WORD
     + r"|\b(?:rm|mv|cp|ln|tee|truncate|chmod|patch|sed\s+(?:-\S+\s+)*-i|perl\s+-\S*i|git\s+(?:checkout|restore|rm|mv))\b[^\n;|&]*?"
-    + PROTECTED_WORD)
+    + PROTECTED_WORD, re.IGNORECASE)
 
 
 def find_project(event):
     start = Path(os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or ".").resolve()
     return next((p for p in (start, *start.parents) if (p / STATE_DIR).is_dir()), None)
+
+
+def on_disk(name, folder):
+    """The entry of the folder with that name, or with that name in another letter case."""
+    try:
+        entries = os.listdir(folder)
+    except OSError:
+        return name
+    return name if name in entries else next((e for e in entries if e.casefold() == name.casefold()
+                                              and (folder / name).exists()), name)
+
+
+def project_path(file, project):
+    """The file relative to the project, spelled as on disk, or None if it is elsewhere."""
+    file = file.resolve()
+    for parent in file.parents:
+        try:
+            if not os.path.samefile(parent, project):
+                continue
+        except OSError:
+            continue
+        real = project
+        for part in file.relative_to(parent).parts:
+            real /= on_disk(part, real)
+        return real.relative_to(project)
+    return None
 
 
 def edited_files(event):
@@ -49,12 +76,9 @@ def edited_files(event):
 def before_edit(event, project, codex):
     touched = []
     for file in edited_files(event):
-        try:
-            rel = file.resolve().relative_to(project).as_posix()
-        except ValueError:
-            continue
-        if PROTECTED.match(rel):
-            touched.append(rel)
+        rel = project_path(file, project)
+        if rel and PROTECTED.match(rel.as_posix()):
+            touched.append(rel.as_posix())
     if event.get("tool_name") == "Bash" and SHELL_WRITE.search(str((event.get("tool_input") or {}).get("command", ""))):
         touched.append("the layer rules or their hooks")
     if not touched:
@@ -130,7 +154,7 @@ def main():
         return before_edit(event, project, "--codex" in sys.argv)
     if name == "Stop":
         return before_stop(event)
-    files = [f for f in edited_files(event) if f.suffix in check_layers.SOURCES or check_layers.is_build_file(f)]
+    files = [f for f in (project_path(f, project) for f in edited_files(event)) if f and f.suffix in check_layers.SOURCES or check_layers.is_build_file(f)]
     if not files or not Path(check_layers.DEFAULT_CONFIG).is_file():
         return 0
     found = problems(files)

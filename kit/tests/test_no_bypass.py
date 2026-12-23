@@ -299,5 +299,38 @@ class HookTest(InstalledCase):
             self.assertTrue((self.root / f".agents/skills/{skill}/SKILL.md").is_file())
 
 
+class LetterCaseTest(InstalledCase):
+    """macOS and Windows open the same file whatever the letter case, so the hook must see it too."""
+
+    def hook(self, event, tool, **data):
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+        return subprocess.run([sys.executable, str(self.root / ".clean-architecture/hook_check.py")], env=env,
+                              input=json.dumps({"hook_event_name": event, "tool_name": tool, "cwd": str(self.root),
+                                                "tool_input": data}), capture_output=True, text=True)
+
+    def test_rules_are_protected_in_any_case(self):
+        for name in (".Clean-Architecture/layers.json", ".CLEAN-ARCHITECTURE/check_layers.py",
+                     ".claude/Settings.json", ".Codex/Hooks.json"):
+            with self.subTest(name):
+                self.assertIn('"ask"', self.hook("PreToolUse", "Write", file_path=str(self.root / name)).stdout)
+                self.assertIn('"ask"', self.hook("PreToolUse", "Bash", command=f"echo x > {name}").stdout)
+
+    def test_the_project_folder_in_another_case(self):
+        other = self.root.with_name("PROJECT")
+        if not other.exists():
+            self.skipTest("this disk tells letter case apart")
+        rules = other / ".clean-architecture/layers.json"
+        self.assertIn('"ask"', self.hook("PreToolUse", "Write", file_path=str(rules)).stdout)
+        self.write(SCREEN, f"{HEADER}import {DATA}\n")
+        for file in (other / SCREEN, self.root / SCREEN.replace("presentation/src", "Presentation/SRC")):
+            result = self.hook("PostToolUse", "Write", file_path=str(file))
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn(DATA, result.stderr)
+
+    def test_other_files_do_not_ask(self):
+        for name in ("Settings.json", "docs/Clean-Architecture.md", SCREEN):
+            self.assertEqual(self.hook("PreToolUse", "Write", file_path=str(self.root / name)).stdout, "")
+
+
 if __name__ == "__main__":
     unittest.main()

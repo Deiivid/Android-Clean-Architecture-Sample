@@ -17,12 +17,12 @@ and the usual commands, then writes:
 It never overwrites a file it did not write: if one already exists, the kit's version goes to
 .clean-architecture/proposed/ and the summary says so. Files it wrote and nobody changed are
 updated on the next run; running it twice changes nothing. It writes nothing outside PROJECT,
-and nothing at all if PROJECT is not an Android or Kotlin Multiplatform project.
+not even through a link, and nothing at all if PROJECT is not an Android or Kotlin Multiplatform project.
 
 --check writes nothing and exits 1 when a kit file is missing, out of date or changed by hand, when the
 rules are looser than the kit's or when the hooks are not connected, for CI.
 
-Exit codes: 0 installed (or up to date), 1 out of date with --check, 2 not an Android/KMP project.
+Exit codes: 0 installed (or up to date), 1 out of date with --check, 2 not an Android/KMP project or a link leads outside it.
 """
 import argparse
 import hashlib
@@ -62,6 +62,10 @@ WHY = {
 
 
 class NotAProject(Exception):
+    pass
+
+
+class UnsafePath(Exception):
     pass
 
 
@@ -315,19 +319,24 @@ def digest(text):
 
 
 def inside(root, rel):
+    """The real path of a project file. A cloned project can carry links that lead out of it."""
     target = (root / rel).resolve()
     if target != root and root not in target.parents:
-        raise NotAProject(f"refusing to write outside the project: {rel}")
+        raise UnsafePath(f"{rel} is a link that leads outside the project")
     return target
 
 
 def install(root, plugin=False, dry_run=False):
     root = root.resolve()
     facts = detect(root)
-    manifest_path = root / MANIFEST
+    planned = planned_files(root, facts, plugin)
+    for rel in planned:  # every path before the first write, so a refusal leaves nothing half done
+        inside(root, rel)
+        inside(root, f"{STATE_DIR}/proposed/{rel}")
+    manifest_path = inside(root, MANIFEST)
     manifest = json.loads(read(manifest_path) or "{}").get("files", {})
     owned, report = dict(manifest), []
-    for rel, content in planned_files(root, facts, plugin).items():
+    for rel, content in planned.items():
         target = inside(root, rel)
         want = digest(content)
         if not target.exists():
@@ -381,6 +390,9 @@ def main(argv=None):
     except NotAProject as error:
         print(f"install: not an Android or Kotlin Multiplatform project: {error}. Nothing was written.",
               file=sys.stderr)
+        return 2
+    except UnsafePath as error:
+        print(f"install: {error}. Nothing was written.", file=sys.stderr)
         return 2
     layers = ", ".join(f"{n} ({', '.join(l['paths'])})" for n, l in facts["layers"].items()) or "none found"
     print(f"Android Clean Architecture kit {VERSION}{' (dry run)' if args.dry_run else ''}")

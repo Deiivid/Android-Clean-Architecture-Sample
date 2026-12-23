@@ -8,7 +8,7 @@
     ".claude/skills/verify-on-device/SKILL.md": "8d4899fca813e534d658c164102d3ce9549d1479120f041787eb6361c379e008",
     ".clean-architecture/check_layers.py": "a1eac7e5b412721d7c0d9f48d4fbc1bcff3853dbef6d760eb79c8f4df6bc87d9",
     ".clean-architecture/device.py": "e1ee176d6b12db0c967b659ba3d39dcebffee53bc064601ac83a94e9fa50b3b1",
-    ".clean-architecture/hook_check.py": "e211eda6ffe42abdbdf9257065550d4e6c8afb4b99d46fc092b3596f30d8702a",
+    ".clean-architecture/hook_check.py": "623f4261a4218aa37abb153826716ca568f3d066985a3b710e39b7e6199395e7",
     ".clean-architecture/layers.json": "6621f1f37cf20229a753e51f3dd52598090a053716bdbae33198492075937800",
     ".codex/hooks.json": "38f5839e471aecc8c54f7bfc40f2fee92efd4b5eb72aa7cc6e8a54352e0b2e30",
     "CLAUDE.md": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49"

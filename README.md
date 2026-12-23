@@ -48,9 +48,10 @@ It shows what it found (build, layers, packages, commands) and writes the files 
 Python 3.9+, no dependencies. Preview first, then write:
 
 ```bash
-git clone --depth 1 https://github.com/Deiivid/Android-Clean-Architecture-Sample.git /tmp/clean-kit
-python3 /tmp/clean-kit/kit/tools/install.py path/to/your/project --dry-run
-python3 /tmp/clean-kit/kit/tools/install.py path/to/your/project
+kit="$(mktemp -d)"
+git clone --depth 1 https://github.com/Deiivid/Android-Clean-Architecture-Sample.git "$kit"
+python3 "$kit/kit/tools/install.py" path/to/your/project --dry-run
+python3 "$kit/kit/tools/install.py" path/to/your/project
 ```
 
 The installer reads `project.yaml` (Kotlin Toolchain) or `settings.gradle(.kts)` (Gradle), finds the `domain`, `data` and `presentation` layers as modules (`ui` counts as presentation) or as folders inside one module, and works out each layer's packages from the code. It stops without writing anything if the folder is not an Android or Kotlin Multiplatform project.
