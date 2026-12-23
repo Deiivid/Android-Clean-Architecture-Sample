@@ -26,7 +26,8 @@ app ──> shared <── iosApp
 - `data` implements domain contracts; domain never imports data.
 - `presentation` depends only on domain, never on data.
 - Dependencies are injected with Koin by constructor. Only `shared` knows both `data` and `presentation`.
-- `python3 .clean-architecture/check_layers.py` enforces these rules from the imports (`.clean-architecture/layers.json`). Run it after moving code between layers; if it fails, fix the import, do not loosen the rule.
+- `python3 .clean-architecture/check_layers.py` enforces these rules from the code and the module dependencies (`.clean-architecture/layers.json`). Run it after moving code between layers; if it fails, fix the code, do not loosen the rule.
+- Changing `.clean-architecture/`, `.claude/settings.json` or `.codex/hooks.json` needs the user. Their source is `kit/`: change it there and run `python3 kit/tools/install.py .`. A new module goes in a layer or in `outside` of `layers.json`.
 - The build uses the [Kotlin Toolchain](https://kotlin-toolchain.org/) (Alpha), not Gradle, through the committed `./kotlin` wrapper. `project.yaml` lists the modules and each module has a `module.yaml`.
 - Shared settings live in `templates/`: `common.module-template.yaml` sets JDK 17, `minSdk` 30, `targetSdk` 36 and the quality checks; `compileSdk` stays at the toolchain default that Compose needs. Do not repeat them in a module.
 - Module layout: `src/` (common), `src@android/`, `src@ios/`, `test/`, `test@android/`, and `composeResources/` for strings and images.

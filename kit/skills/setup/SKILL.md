@@ -20,7 +20,7 @@ disable-model-invocation: true
    python3 "${CLAUDE_PLUGIN_ROOT}/tools/install.py" . --plugin
    ```
 
-   `--plugin` leaves the skills and the hook to this plugin, so they are not copied into the project.
+   `--plugin` leaves the skills and the hook to this plugin, so they are not copied into the project. The Codex skills and hooks (`.agents/skills/`, `.codex/hooks.json`) are always written; tell Codex users to trust the hooks once with `/hooks`.
 
 3. Check the result:
 
@@ -28,7 +28,7 @@ disable-model-invocation: true
    python3 .clean-architecture/check_layers.py
    ```
 
-   If it reports violations, list them for the user: they are real imports that break the layers. Do not change `layers.json` to hide them.
+   If it reports violations, list them for the user: they are real uses that break the layers. "Belongs to no layer" means a module or folder nobody assigned: ask the user where it goes. Do not change `layers.json` to hide them.
 
 4. Files reported as `kept` already existed and were not touched. Their proposed version is in `.clean-architecture/proposed/`: offer to merge the useful parts, for example the Architecture and Commands sections of `AGENTS.md`.
 

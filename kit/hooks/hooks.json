@@ -1,6 +1,21 @@
 {
-  "description": "Checks the layer rules of each Kotlin or Java file Claude edits. Silent in projects without .clean-architecture/layers.json.",
+  "description": "Keeps the layer rules: asks before the rules change, checks each edit and checks the uncommitted files before finishing. Silent in projects without .clean-architecture.",
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/tools/hook_check.py"
+            ],
+            "timeout": 60
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
@@ -8,8 +23,24 @@
           {
             "type": "command",
             "command": "python3",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/tools/hook_check.py"],
-            "timeout": 30
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/tools/hook_check.py"
+            ],
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/tools/hook_check.py"
+            ],
+            "timeout": 60
           }
         ]
       }
