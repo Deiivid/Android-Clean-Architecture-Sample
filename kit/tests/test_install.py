@@ -1,6 +1,7 @@
 """Tests for kit/tools/install.py on throwaway Kotlin Toolchain and Gradle projects."""
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -237,6 +238,52 @@ class InstallTest(InstallCase):
         self.assertEqual(result.returncode, 0)
         self.assertEqual(len(result.stdout.strip().splitlines()), 1)
         self.assertTrue(result.stdout.startswith("[![Clean Architecture: AI-guarded]("))
+
+
+class HostileProjectTest(InstallCase):
+    """A cloned project can carry symbolic links: the installer must not follow them out of it."""
+
+    def test_links_that_leave_the_project_are_refused_before_writing_anything(self):
+        outside = Path(self.tmp.name) / "outside"
+        outside.mkdir()
+        settings = outside / "settings.json"
+        cases = {
+            ".clean-architecture/manifest.json": settings,
+            ".clean-architecture/manifest.json (new file)": outside / "new.json",
+            ".clean-architecture/check_layers.py": outside / "new.py",
+            ".clean-architecture/proposed": outside,
+            ".clean-architecture": outside,
+            ".codex/hooks.json": settings,
+            ".claude": outside,
+        }
+        for name, target in cases.items():
+            for mode in ((), ("--plugin",), ("--dry-run",)):
+                if name == ".claude" and "--plugin" in mode:
+                    continue  # the plugin writes nothing there
+                with self.subTest(name, mode=mode):
+                    shutil.rmtree(self.root)
+                    shutil.rmtree(outside)
+                    self.root.mkdir()
+                    outside.mkdir()
+                    self.toolchain_project()
+                    settings.write_text('{"permissions": {}}')
+                    link = self.root / name.split(" ")[0]
+                    link.parent.mkdir(exist_ok=True)
+                    link.symlink_to(target)
+                    before = snapshot(self.root), snapshot(outside)
+                    result = self.install(*mode)
+                    self.assertEqual(before, (snapshot(self.root), snapshot(outside)))
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn("outside the project", result.stderr)
+
+    def test_links_inside_the_project_still_work(self):
+        self.toolchain_project()
+        (self.root / "ai").mkdir()
+        (self.root / ".clean-architecture").symlink_to(self.root / "ai")
+        self.assertEqual(self.install().returncode, 0)
+        self.assertTrue((self.root / "ai/manifest.json").is_file())
+        self.assertEqual(self.install("--check").returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

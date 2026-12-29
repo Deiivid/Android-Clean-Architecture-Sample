@@ -26,7 +26,8 @@ app ──> shared <── iosApp
 - `data` implements domain contracts; domain never imports data.
 - `presentation` depends only on domain, never on data.
 - Dependencies are injected with Koin by constructor. Only `shared` knows both `data` and `presentation`.
-- `python3 .clean-architecture/check_layers.py` enforces these rules from the imports (`.clean-architecture/layers.json`). Run it after moving code between layers; if it fails, fix the import, do not loosen the rule.
+- `python3 .clean-architecture/check_layers.py` enforces these rules from the code and the module dependencies (`.clean-architecture/layers.json`). Run it after moving code between layers; if it fails, fix the code, do not loosen the rule.
+- Changing `.clean-architecture/`, `.claude/settings.json` or `.codex/hooks.json` needs the user. Their source is `kit/`: change it there and run `python3 kit/tools/install.py .`. A new module goes in a layer or in `outside` of `layers.json`.
 - The build uses Gradle through the committed `./gradlew` wrapper, so the project opens and runs in Android Studio.
 - Shared build setup lives in `build-logic` convention plugins: `sample.kmp.library` for the layers and `shared`, `sample.android.application` for `app`. They set the JDK 17 toolchain, Android SDK levels, iOS targets, host tests, ktlint, Android Lint and Kover. Versions and SDK levels come from `gradle/libs.versions.toml`.
 - Do not set `jvmTarget`, `compileOptions`, SDK levels or iOS targets in a module, and do not use `subprojects {}` or `allprojects {}`.
