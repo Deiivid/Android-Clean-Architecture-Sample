@@ -1,0 +1,36 @@
+plugins {
+    alias(libs.plugins.sample.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = 'es.davidnavarro.androidcleanarchitecture'
+    defaultConfig {
+        applicationId = "es.davidnavarro.androidcleanarchitecture"
+        versionCode = 1
+        versionName = "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    packaging {
+        resources {
+            excludes += '/META-INF/{AL2.0,LGPL2.1}'
+        }
+    }
+}
+
+dependencies {
+    implementation project(':shared')
+    implementation libs.androidx.activity.compose
+
+    androidTestImplementation libs.androidx.compose.ui.test.junit4
+    androidTestImplementation libs.androidx.test.espresso.core
+    androidTestImplementation libs.androidx.test.ext.junit
+    androidTestImplementation libs.androidx.test.runner
+
+    debugImplementation libs.androidx.compose.ui.test.manifest
+}

@@ -1,0 +1,113 @@
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.kotlin.multiplatform.library) apply false
+    alias(libs.plugins.jetbrains.compose) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.kotlin.multiplatform) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.kover)
+}
+
+apply from: rootProject.file('gradle/environment.gradle')
+
+configurations {
+    detektCli
+}
+
+dependencies {
+    detektCli libs.detekt.cli
+}
+
+tasks.register('detekt', JavaExec) {
+    group = 'verification'
+    description = 'Runs repository-wide Kotlin static analysis.'
+    mainClass = 'io.gitlab.arturbosch.detekt.cli.Main'
+    classpath = configurations.detektCli
+
+    def sourceDirectories = subprojects.collectMany { project ->
+        [
+                project.file('src/main/java'),
+                project.file('src/main/kotlin'),
+                project.file('src/commonMain/kotlin'),
+                project.file('src/androidMain/kotlin'),
+                project.file('src/iosMain/kotlin'),
+                project.file('src/test/java'),
+                project.file('src/test/kotlin'),
+                project.file('src/commonTest/kotlin'),
+                project.file('src/androidHostTest/kotlin'),
+                project.file('src/iosTest/kotlin'),
+                project.file('src/androidTest/java'),
+                project.file('src/androidTest/kotlin'),
+                project.file('src/androidDeviceTest/kotlin'),
+        ]
+    }.findAll { it.exists() }
+
+    def reportDirectory = layout.buildDirectory.dir('reports/detekt')
+    inputs.files(sourceDirectories)
+    inputs.file(rootProject.file('config/detekt/detekt.yml'))
+    outputs.dir(reportDirectory)
+
+    doFirst {
+        reportDirectory.get().asFile.mkdirs()
+        args(
+                '--input', sourceDirectories.join(','),
+                '--config', rootProject.file('config/detekt/detekt.yml'),
+                '--build-upon-default-config',
+                '--parallel',
+                '--report', "html:${reportDirectory.get().file('detekt.html').asFile}",
+                '--report', "sarif:${reportDirectory.get().file('detekt.sarif').asFile}",
+        )
+    }
+}
+
+dependencies {
+    kover project(':shared')
+    kover project(':domain')
+    kover project(':data')
+    kover project(':presentation')
+}
+
+kover {
+    reports {
+        filters {
+            includes {
+                classes(
+                        'es.davidnavarro.androidcleanarchitecture.domain.*',
+                        'es.davidnavarro.androidcleanarchitecture.data.favorite.*',
+                        'es.davidnavarro.androidcleanarchitecture.data.mapper.*',
+                        'es.davidnavarro.androidcleanarchitecture.data.repository.*',
+                        'es.davidnavarro.androidcleanarchitecture.data.network.CredentialHeaders*',
+                        'es.davidnavarro.androidcleanarchitecture.presentation.characters.CharacterFavoritesViewModel',
+                        'es.davidnavarro.androidcleanarchitecture.presentation.characters.CharactersUiState*',
+                        'es.davidnavarro.androidcleanarchitecture.presentation.characters.CharactersViewModel',
+                        'es.davidnavarro.androidcleanarchitecture.presentation.episodes.EpisodesUiState*',
+                        'es.davidnavarro.androidcleanarchitecture.presentation.episodes.EpisodesViewModel',
+                        'es.davidnavarro.androidcleanarchitecture.presentation.locations.LocationsUiState*',
+                        'es.davidnavarro.androidcleanarchitecture.presentation.locations.LocationsViewModel',
+                )
+            }
+            excludes {
+                classes(
+                        '*.BuildConfig',
+                        '*.R',
+                        '*.R$*',
+                        '*.*ScreenKt',
+                        '*.*ThemeKt',
+                        '*.*ColorKt',
+                        '*.*TypeKt',
+                        '*.*MainViewControllerKt',
+                )
+            }
+        }
+        total {
+            html { onCheck = true }
+            xml { onCheck = true }
+            verify {
+                rule('Application logic') {
+                    minBound(60)
+                }
+            }
+        }
+    }
+}

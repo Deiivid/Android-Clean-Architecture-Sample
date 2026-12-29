@@ -27,8 +27,7 @@
   },
   "outside": [
     "app",
-    "build-plugins/catalog-config",
-    "build-plugins/quality",
+    "build-logic",
     "iosApp",
     "shared"
   ],

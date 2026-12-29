@@ -4,8 +4,9 @@ config:
 naming:
   FunctionNaming:
     excludes:
-      - '**/test/**'
-      - '**/test@*/**'
+      - '**/src/commonTest/**'
+      - '**/src/androidHostTest/**'
+      - '**/src/androidDeviceTest/**'
     ignoreAnnotated:
       - Composable
 
@@ -14,8 +15,11 @@ style:
     excludes:
       - '**/presentation/theme/**'
       - '**/*Screen.kt'
-      - '**/test/**'
-      - '**/test@*/**'
+      - '**/src/test/**'
+      - '**/src/androidTest/**'
+      - '**/src/commonTest/**'
+      - '**/src/androidHostTest/**'
+      - '**/src/androidDeviceTest/**'
   UnusedPrivateMember:
     ignoreAnnotated:
       - Preview

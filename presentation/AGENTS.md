@@ -7,7 +7,7 @@ Everything the user sees, shared by Android and iOS: screens, ViewModels, UI sta
 - ViewModels receive use cases through their constructor and expose an immutable `StateFlow` with loading, content, empty and error states.
 - Keep pagination idempotent: prevent concurrent loads, append successful pages and preserve existing content on load-more failure.
 - Keep composables small, resource-backed, previewable and free of networking or business logic. Use stable lazy-list keys.
-- Production UI lives in `src/` and strings and images in `composeResources/`. Test ViewModels in `test/` (shared helpers in the `testing` package). There are no emulator UI tests: the Kotlin Toolchain cannot run them yet.
+- Production UI and resources live in `commonMain`. Test ViewModels in `commonTest` (shared helpers in the `testing` package) and keep Android-only Compose instrumentation in `androidDeviceTest`.
 - New use cases and ViewModels are declared in `di/PresentationModule.kt`.
 
 Depends only on `domain`. Never import `data`, Ktor or the platform hosts.

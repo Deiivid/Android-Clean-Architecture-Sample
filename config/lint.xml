@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Android Lint configuration shared by every module: all checks on, warnings fail the build.
-  Runs inside ./kotlin check (task "lint"). Accepted debt: config/lint-baseline/<module>-baseline.xml.
+  The build-logic convention plugins apply it. Accepted debt: config/lint-baseline/<module>-baseline.xml.
   Every exclusion below says why it is safe. Do not add one without a reason.
 -->
 <lint checkAllWarnings="true" warningsAsErrors="true">
-    <!-- The Kotlin Toolchain injects versionCode and versionName from app/module.yaml when it merges the manifest. -->
-    <issue id="MissingVersion" severity="ignore" />
+    <!-- Ktor's JVM jar has an IntelliJ debugger detector that reads java.lang.management. Only ktor-utils is excluded. -->
+    <issue id="InvalidPackage">
+        <ignore path="**/ktor-utils-jvm-*.jar" />
+    </issue>
+    <!-- These compare versions with what is published today, so the same commit would pass or fail depending on the date. -->
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
 </lint>

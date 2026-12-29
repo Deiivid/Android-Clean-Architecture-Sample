@@ -7,8 +7,7 @@
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-# Not under $TMPDIR: on macOS it lives behind the /var -> /private/var symlink, Xcode reports the /var form and the
-# Kotlin Toolchain's Xcode integration then cannot find the iOS module.
+# Not under $TMPDIR: on macOS it lives behind the /var -> /private/var symlink, and tools disagree on which form to use.
 parent="${XDG_CACHE_HOME:-$HOME/.cache}/android-clean-architecture"
 mkdir -p "$parent"
 target="$(cd "$(mktemp -d "$parent/clean-copy.XXXXXX")" && pwd -P)"

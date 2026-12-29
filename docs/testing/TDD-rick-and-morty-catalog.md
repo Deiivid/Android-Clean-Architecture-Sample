@@ -1,12 +1,12 @@
 # TDD — Rick and Morty catalog
 
-Test Design Document for [SDD version 1.9](../specs/SDD-rick-and-morty-catalog.md). Development follows the test-first loop: reproduce or specify a failing behavior, implement the smallest change, then refactor while the suite remains green.
+Test Design Document for [SDD version 1.10](../specs/SDD-rick-and-morty-catalog.md). Development follows the test-first loop: reproduce or specify a failing behavior, implement the smallest change, then refactor while the suite remains green.
 
 ## Test strategy
 
-1. The common `test/` folders protect domain delegation, mapping, repositories and presentation state on Android and the iOS simulator.
+1. `commonTest` protects domain delegation, mapping, repositories and presentation state on Android host and iOS simulator.
 2. Ktor `MockEngine` tests protect request-independent failure mapping and malformed/truncated payload handling.
-3. Semantics and navigation that lower layers cannot prove are checked manually on a device: the Kotlin Toolchain cannot run Compose instrumentation yet.
+3. Android Compose instrumentation covers semantics/navigation that lower layers cannot prove.
 4. Android and iOS host builds validate platform integration; focused device/simulator smoke tests validate the real backend.
 
 No test may assert, snapshot or print a real credential value.
@@ -21,13 +21,13 @@ No test may assert, snapshot or print a real credential value.
 | `AC-004` | Append next page and reject duplicate/end-of-list loads | `presentation` | Automated for all three ViewModels |
 | `AC-005` | Load-more failure preserves content and marks retry state | `presentation` | Automated for all three ViewModels |
 | `AC-006` | Present and blank credential header cases | `data` | Automated |
-| `AC-007` | Header redaction review; `catalog-config` commands report names/sources only | `data` + build | Automated plus review |
+| `AC-007` | Header redaction review; Gradle tasks report names/sources only | `data` + build | Automated plus review |
 | `AC-008` | Android assembly plus iOS framework and host build | whole project | Automated local/CI gates |
 | `AC-009` | Tap a character, verify its fields and back navigation | `presentation` + `app` | Card action automated; API 30 detail/back smoke passed |
 | `AC-010` | Data-boundary error mapping and cancellation propagation tests | `data` + `domain` | Automated |
 | `AC-011` | Switch destinations and verify selected route/state restoration | `app` | Selection and model saver round trips automated; API 30 route restoration smoke passed |
-| `AC-012` | Assert grouped item semantics and announced state descriptions | `presentation` | Manual since the Kotlin Toolchain migration; previously automated on device |
-| `AC-013` | `scripts/ci.sh`: Android/iOS tests, Detekt, ktlint, Android Lint and both host builds; `scripts/verify-clean-copy.sh` from a fresh copy | whole project | CI gate; each tool proven to fail on a deliberate violation |
+| `AC-012` | Assert grouped item semantics and announced state descriptions | `presentation` | Automated in `androidDeviceTest`; error/retry by hand |
+| `AC-013` | `scripts/ci.sh`: Android/iOS tests, coverage, Detekt, ktlint, Android Lint and both host builds; `scripts/verify-clean-copy.sh` from a fresh copy | whole project | CI gate; each tool proven to fail on a deliberate violation |
 | `AC-014` | Scroll near the end and verify automatic, idempotent pagination | `presentation` | ViewModel automation; API 30 pagination smoke passed |
 | `AC-015` | Open location and episode details, verify fields and back restoration | `presentation` + `app` | Card actions automated; API 30 detail/back smoke passed |
 | `AC-016` | Verify artwork IDs 1–126 are unique resources and observe the header marker at two animation frames | `presentation` | `LocationArtworkResolverTest` plus API 30 visual smoke |
@@ -37,10 +37,10 @@ No test may assert, snapshot or print a real credential value.
 | `AC-020` | Open a location detail and verify the centered framed header, title placement and lack of overlap | `presentation` | API 30 visual smoke |
 | `AC-021` | Compile shared UI and tests for Android host and iOS simulator; link the iOS framework | all KMP modules | Automated |
 | `AC-022` | Inspect both hosts and build Android APK/iOS app without duplicated product behavior | `app` + `iosApp` | Automated build plus architecture review |
-| `AC-023` | `project.yaml` lists only the layer modules, root, hosts and build plugins; module build files declare only inward dependencies | whole project | Build plus architecture review |
+| `AC-023` | `settings.gradle` lists only the layer modules, root and host; module build files declare only inward dependencies | whole project | Build plus architecture review |
 | `AC-024` | `KoinGraphTest`: `verify()` over the app modules and real creation of every screen ViewModel | `shared` | Automated |
-| `AC-025` | `./kotlin show settings -m <module>` shows `jvm.jdk.version` and `jvm.release` 17 from the common template | whole project + `templates` | Enforced by the template |
-| `AC-026` | `./kotlin build` passes and no `*.gradle*`, `gradlew` or `gradle/` file remains | whole project | Build plus review |
+| `AC-025` | Launch Gradle with JDK 21; `./gradlew --version` shows the daemon on Java 17, compile logs show `jdkHome` 17 and class files target Java 17 | whole project + `build-logic` | Enforced by the convention plugins |
+| `AC-026` | `./gradlew :app:assembleDebug` passes and no `project.yaml`, `module.yaml` or `kotlin` wrapper remains | whole project | Build plus review |
 | `AC-027` | Page-N failure, retry returning an already shown id; double retry tap after an initial error | `presentation` | Automated for all three ViewModels |
 | `AC-028` | Throwaway projects with each forbidden import, aliases, wildcards, backticks, Java static imports, similar package names, comments and strings after the header, `build/` folders, layers inside one module and every configuration mistake; plus this repository's own `.clean-architecture/layers.json` | `kit/tests` | Automated, `python3 -m unittest discover -s kit/tests` |
 | `AC-029` | Toggle once and twice; two ViewModels on one repository; button description and card mark on the emulator | `presentation` | `CharacterFavoritesViewModelTest`; device walk with `verify-on-device` |
@@ -60,19 +60,20 @@ No test may assert, snapshot or print a real credential value.
 
 | Source set | Runs on | What it protects |
 |---|---|---|
-| `domain/test`, `data/test`, `presentation/test` | Android host JVM and iOS simulator | Use cases, mappers, repositories and error mapping, ViewModel states, savers, formatting and artwork resolution |
-| `shared/test@android` | Android host JVM only | Koin graph (`verify()` needs JVM reflection) |
+| `commonTest` of `domain`, `data` and `presentation` | Android host JVM and iOS simulator | Use cases, mappers, repositories and error mapping, ViewModel states, savers, formatting and artwork resolution |
+| `shared/src/androidHostTest` | Android host JVM only | Koin graph (`verify()` needs JVM reflection) |
+| `presentation/src/androidDeviceTest` | Android device or emulator | Navigation bar, grouped semantics and loading announcements |
 | Emulator / simulator checklist below | A device, by hand | Semantics, navigation chrome, animations, large text and dark theme |
 
 ## Coverage gaps by module
 
-There is no coverage tool for the Kotlin Toolchain yet, so gaps are listed by hand. Close one by adding a test and removing its line.
+Kover enforces the threshold over application logic; this table lists what it does not measure. Close a gap by adding a test and removing its line.
 
 | Module | Automated | Not automated |
 |---|---|---|
 | `domain` | Every use case: delegation and unchanged errors | — |
-| `data` | DTO mapping, page metadata, credential headers, every error class and cancellation | `GeneratedCatalogConfiguration` resolution order (covered by the build plugin and `secretsStatus`); the OkHttp and Darwin engines |
-| `presentation` | All ViewModel transitions, selection savers, status styles, episode dates, artwork resolution | Composables: grouped semantics, live regions, pagination trigger, scroll-to-top on reselect, navigation graph (`AC-011`, `AC-012`, `AC-014`, `AC-017`) |
+| `data` | DTO mapping, page metadata, credential headers, every error class and cancellation | `GeneratedCatalogConfiguration` resolution order (checked with `secretsStatus`); the OkHttp and Darwin engines |
+| `presentation` | All ViewModel transitions, selection savers, status styles, episode dates, artwork resolution | Composables: pagination trigger, scroll-to-top on reselect, navigation graph (`AC-011`, `AC-012`, `AC-014`, `AC-017`) |
 | `shared` | Koin graph and ViewModel creation | `RickAndMortyApp` navigation host |
 | `app`, `iosApp` | Build only | Startup on a device |
 
@@ -89,8 +90,8 @@ The template's reference loop, from criterion to green:
 
 ```bash
 scripts/ci.sh            # Android gate, plus the iOS gate on macOS
-scripts/ci.sh android    # layer rules, secretsStatus, Android tests, Detekt, ktlint, Android Lint, debug app
-scripts/ci.sh ios        # iOS simulator tests and the unsigned Xcode build
+scripts/ci.sh android    # layer rules, secretsStatus, Android tests, coverage, Detekt, ktlint, Android Lint, debug app
+scripts/ci.sh ios        # iOS simulator tests, frameworks and the unsigned Xcode build
 scripts/verify-clean-copy.sh   # the same gate from a fresh copy outside the working tree
 ```
 
@@ -98,15 +99,21 @@ GitHub Actions runs `scripts/ci.sh android` on Linux and `scripts/ci.sh ios` on 
 
 ### Static analysis
 
-- `.clean-architecture/check_layers.py` checks the dependency rule from the import lines with the rules in `.clean-architecture/layers.json`. It ignores the build system, so the same check serves the Kotlin Toolchain, Gradle and agent hooks. Every violation prints the file, line, rule and the reason to show the fix.
-- Detekt (`config/detekt/detekt.yml`), ktlint (`.editorconfig`) and Android Lint (`config/lint.xml`) are checks of the local `quality` build plugin and run with `./kotlin check`.
-- Lint runs with every check enabled and warnings as errors. Accepted debt is in `config/lint-baseline/<module>-baseline.xml` (today only `OldTargetApi`: targetSdk 36 while 37 exists). Regenerate a baseline with `./kotlin do lintBaseline -m <module>` only to accept debt on purpose.
-- The Kotlin Toolchain has no Lint integration, so the plugin describes each module to Lint by hand: production sources listed file by file, resources and a manifest with the namespace and API levels from the module settings. Lint therefore runs without the compiled classpath, so checks that need library types (Compose-specific Lint rules) do not run.
-- Lint 32.5.3 crashes on a unary minus literal at the start of some Kotlin arithmetic (`(-90 + x)`); write `x - 90` instead.
+- `.clean-architecture/check_layers.py` checks the dependency rule from the import lines with the rules in `.clean-architecture/layers.json`. It ignores the build system, so the same check serves Gradle, the Kotlin Toolchain and agent hooks. Every violation prints the file, line, rule and the reason to show the fix.
+- Detekt (`config/detekt/detekt.yml`) is a root task; ktlint (`.editorconfig`) and Android Lint (`config/lint.xml`) are applied to each module by the `build-logic` convention plugins.
+- Lint runs with every check enabled and warnings as errors: `lintAndroidMain` in the shared layers, through the `com.android.lint` plugin, and `lintDebug` in `app`. Accepted debt goes in `config/lint-baseline/<module>-baseline.xml`, today empty.
 
-## Paused gates
+Kover verifies at least 60% line coverage over the configured application-logic scope: domain, data mappers/repositories/credential headers, feature UI-state models and ViewModels. Generated code, resources, themes and Compose screen rendering are excluded deliberately; instrumented UI tests provide separate evidence.
 
-The move to the Kotlin Toolchain (Alpha) removed two gates that it cannot run yet: the Kover 60 % coverage threshold and the Compose instrumentation suite (bottom-navigation selection, large-text and compact-width adaptations, grouped catalog semantics and loading announcements). Until they return, use the gap list above and check those behaviors manually on a device before a release. Android Lint is back as a `./kotlin check` task.
+## Instrumented Compose gate
+
+With a connected device or emulator:
+
+```bash
+./gradlew :presentation:connectedAndroidDeviceTest
+```
+
+These tests verify bottom-navigation selection and its large-text/compact-width adaptations, actionable grouped catalog semantics and polite loading announcements. They do not replace the real-backend and interruption scenarios below.
 
 ## Emulator smoke checklist
 
@@ -189,3 +196,11 @@ For each release or architectural change record the command/device, result, fail
 - PASS: `KoinGraphTest` creates `CharacterFavoritesViewModel` and resolves one `FavoriteCharactersRepository` for every screen (`AC-030`).
 - PASS: on the emulator, driven by `.clean-architecture/device.py`, the detail button read "Add to favourites", switched to "Remove from favourites", only Rick Sanchez's card showed the "Favourite" mark and removing it left none; page 1 with the network off showed the connectivity error and Retry recovered it after reconnecting; no crash (`AC-002`, `AC-003`, `AC-029`). Report: `verification/2026-12-20-favourites.md`.
 - NOT CHECKED: TalkBack, and losing favourites after a restart on the device (`AC-030` is covered by tests only).
+
+### 2026-12-22 — Return to Gradle, macOS and Pixel 10 Pro emulator (Android 17, API 37)
+
+- PASS: `scripts/verify-clean-copy.sh android` and `ios` from fresh copies: layer rules, 74 Android tests, coverage, Detekt, ktlint, Android Lint, the debug app, 72 iOS simulator tests, both frameworks and the unsigned Xcode build (`AC-008`, `AC-013`, `AC-022`, `AC-026`).
+- PASS: `:presentation:connectedAndroidDeviceTest` ran 56 tests, after moving Espresso to 3.7.0 because 3.5.0 crashes on this Android version (`AC-012`).
+- PASS: a temporary unshown `Toast`, a magic number and bad spacing made Lint, Detekt and ktlint fail (`AC-013`).
+- PASS: the app started on the emulator and loaded 20 of 826 characters without a crash (`AC-001`).
+- Not run: the iOS app on a simulator, and the project import in Android Studio.
